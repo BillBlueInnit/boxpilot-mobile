@@ -6,7 +6,8 @@ import { type LogEntry, engine } from '@/core/engine';
 import { formatClock } from '@/core/format';
 import { useT } from '@/core/hooks';
 import { notify, settingOf, updateSettings, useStore } from '@/core/store';
-import { EmptyState, GUTTER, Screen, Segmented } from '@/ui/kit';
+import { EmptyState, Screen, Segmented } from '@/ui/kit';
+import { WIDE_MAX_WIDTH, useLayout } from '@/ui/layout';
 import { isIOS, usePalette } from '@/ui/theme';
 
 const LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'];
@@ -17,6 +18,7 @@ const FLOORS = [0, 2, 3, 4];
 export default function LogsPage() {
   const t = useT();
   const palette = usePalette();
+  const { tablet, gutter } = useLayout();
   const revision = useStore((s) => s.logRevision);
   const recording = useStore((s) => settingOf(s.settings, 'record_logs', true));
   const [lines, setLines] = useState<LogEntry[]>([]);
@@ -52,6 +54,7 @@ export default function LogsPage() {
   return (
     <Screen
       title={t('nav.logs')}
+      wide
       scroll={false}
       search={{ placeholder: t('logs.search'), onChange: setFilter }}
       actions={[
@@ -74,10 +77,17 @@ export default function LogsPage() {
         keyExtractor={(item) => String(item.index)}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingBottom: 32,
+          width: '100%',
+          maxWidth: tablet ? WIDE_MAX_WIDTH : undefined,
+          alignSelf: 'center',
+        }}
         ListHeaderComponent={
-          <View style={{ marginHorizontal: GUTTER, marginTop: 8, marginBottom: 8 }}>
-            <Segmented labels={[t('logs.all'), 'INFO', 'WARN', 'ERROR']} index={floor} onChange={setFloor} />
+          <View style={{ marginHorizontal: gutter, marginTop: 8, marginBottom: 8 }}>
+            <View style={{ maxWidth: tablet ? 440 : undefined }}>
+              <Segmented labels={[t('logs.all'), 'INFO', 'WARN', 'ERROR']} index={floor} onChange={setFloor} />
+            </View>
             {recording ? null : (
               <Text style={{ fontSize: 13, color: palette.secondary, marginTop: 8, marginLeft: 16 }}>
                 {t('logs.stopped')}
@@ -93,7 +103,12 @@ export default function LogsPage() {
               onPress={() => setOpen(expanded ? null : index)}
               onLongPress={() => copy(line)}
               android_ripple={{ color: palette.fill }}
-              style={{ paddingHorizontal: GUTTER + 4, paddingVertical: 5, backgroundColor: expanded ? palette.card : undefined }}>
+              style={{
+                paddingHorizontal: gutter + 4,
+                paddingVertical: 5,
+                borderRadius: expanded && tablet ? 10 : 0,
+                backgroundColor: expanded ? palette.card : undefined,
+              }}>
               <Text
                 numberOfLines={expanded ? undefined : 2}
                 selectable={expanded}
@@ -103,7 +118,9 @@ export default function LogsPage() {
                 {line.message}
               </Text>
               {expanded ? (
-                <Text onPress={() => copy(line)} style={{ fontSize: 13, fontWeight: '600', color: palette.accent, marginTop: 6 }}>
+                <Text
+                  onPress={() => copy(line)}
+                  style={{ fontSize: 13, fontWeight: '600', color: palette.accent, marginTop: 6 }}>
                   {t('btn.copy')}
                 </Text>
               ) : null}

@@ -12,6 +12,8 @@ import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.SetupOptions
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
@@ -34,12 +36,12 @@ object Core : Native.Host {
     @Volatile
     var listener: ((String) -> Unit)? = null
 
-    /** Config handed to the service, and the answer to the pending start. */
-    @Volatile
-    var pendingConfig: String? = null
+    /** Serialises every start, reload, and teardown across service instances. */
+    internal val vpnLock = Mutex()
 
+    /** Completed by [BoxVpnService.onStartCommand] once the foreground service is up. */
     @Volatile
-    var pendingStart: CompletableDeferred<String>? = null
+    internal var pendingService: CompletableDeferred<BoxVpnService>? = null
 
     val connectivity: ConnectivityManager
         get() = app.getSystemService(ConnectivityManager::class.java)
@@ -82,17 +84,35 @@ object Core : Native.Host {
 
     /** Starts (or reloads) the core. Never prompts: permission is asked on Connect. */
     override fun startCore(config: String): String = runBlocking {
-        if (!vpnReady) return@runBlocking "VPN permission is required"
-        BoxVpnService.instance?.let { return@runBlocking it.startCore(config) }
-        val answer = CompletableDeferred<String>()
-        pendingStart = answer
-        pendingConfig = config
-        ContextCompat.startForegroundService(app, Intent(app, BoxVpnService::class.java))
-        withTimeoutOrNull(30_000) { answer.await() } ?: "the VPN service did not start"
+        vpnLock.withLock {
+            if (!vpnReady) return@withLock "VPN permission is required"
+            val existing = BoxVpnService.instance?.takeIf { !it.stopping }
+            val service = if (existing != null) {
+                existing
+            } else {
+                val ready = CompletableDeferred<BoxVpnService>()
+                pendingService = ready
+                ContextCompat.startForegroundService(app, Intent(app, BoxVpnService::class.java))
+                val started = withTimeoutOrNull(15_000) { ready.await() }
+                pendingService = null
+                started ?: return@withLock "the VPN service did not start"
+            }
+            val error = service.startCoreLocked(config)
+            if (error.isNotEmpty()) {
+                service.teardownLocked()
+            }
+            error
+        }
     }
 
-    override fun stopCore() {
-        runBlocking { BoxVpnService.instance?.stopCore("stopped") }
+    override fun stopCore(immediate: Boolean) {
+        runBlocking {
+            vpnLock.withLock {
+                pendingService?.cancel()
+                pendingService = null
+                BoxVpnService.instance?.stopCoreLocked(immediate)
+            }
+        }
     }
 
     override fun onEvent(json: String) {

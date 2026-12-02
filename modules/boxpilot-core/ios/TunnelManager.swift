@@ -126,6 +126,14 @@ final class TunnelManager {
             try? await manager.saveToPreferences()
         }
         let connection = manager.connection
+        // If a previous stop is still winding down, let it reach .disconnected first
+        // so startVPNTunnel is never called on a .disconnecting session.
+        if connection.status == .disconnecting {
+            let stopDeadline = Date().addingTimeInterval(5)
+            while connection.status == .disconnecting && Date() < stopDeadline {
+                try? await Task.sleep(nanoseconds: 80_000_000)
+            }
+        }
         if connection.status == .connected || connection.status == .reasserting,
            let session = connection as? NETunnelProviderSession
         {
@@ -155,17 +163,27 @@ final class TunnelManager {
     }
 
     private func waitForConnection(_ connection: NEVPNConnection) async -> String {
-        let deadline = Date().addingTimeInterval(30)
+        let startedAt = Date()
+        let deadline = startedAt.addingTimeInterval(30)
+        var sawConnecting = false
         while Date() < deadline {
             switch connection.status {
             case .connected:
                 return ""
+            case .connecting, .reasserting:
+                sawConnecting = true
+                try? await Task.sleep(nanoseconds: 120_000_000)
             case .disconnected, .invalid:
-                // The extension failed to start; iOS keeps the reason.
+                // startVPNTunnel transitions asynchronously from .disconnected -> .connecting;
+                // allow a brief window on initial launch unless it already entered .connecting.
+                if !sawConnecting && Date().timeIntervalSince(startedAt) < 0.6 {
+                    try? await Task.sleep(nanoseconds: 80_000_000)
+                    continue
+                }
                 if let error = try? await lastError(connection) { return error }
                 return "the VPN did not start"
             default:
-                try? await Task.sleep(nanoseconds: 150_000_000)
+                try? await Task.sleep(nanoseconds: 120_000_000)
             }
         }
         return "the VPN did not start in time"
@@ -179,18 +197,32 @@ final class TunnelManager {
         }
     }
 
-    /// A stop the engine asks for waits briefly, because a reload is a stop followed by a start.
+    /// Stops the tunnel. Reloads pass `immediate: false` so the tunnel stays up across
+    /// stop -> start; user disconnects pass `immediate: true` and wait until disconnected.
     @MainActor
-    func stop() {
+    func stop(immediate: Bool = false) async {
         pendingStop?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.pendingStop = nil
-            self.stopRequested = true
-            self.manager?.connection.stopVPNTunnel()
+        pendingStop = nil
+        if !immediate {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.pendingStop = nil
+                self.stopRequested = true
+                self.manager?.connection.stopVPNTunnel()
+            }
+            pendingStop = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.stopGrace, execute: work)
+            return
         }
-        pendingStop = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.stopGrace, execute: work)
+        guard let connection = manager?.connection,
+              connection.status != .disconnected && connection.status != .invalid
+        else { return }
+        stopRequested = true
+        connection.stopVPNTunnel()
+        let deadline = Date().addingTimeInterval(5)
+        while connection.status != .disconnected && connection.status != .invalid && Date() < deadline {
+            try? await Task.sleep(nanoseconds: 80_000_000)
+        }
     }
 
     private func observe(_ manager: NETunnelProviderManager) {

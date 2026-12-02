@@ -9,7 +9,7 @@
 // Starts (or reloads) the core; blocks until done. Returns NULL on success,
 // else an error allocated with strdup (the bridge frees it).
 typedef char *(*boxpilot_start_fn)(const char *config);
-typedef void (*boxpilot_stop_fn)(void);
+typedef void (*boxpilot_stop_fn)(bool immediate);
 // An engine event as JSON; copy it before returning.
 typedef void (*boxpilot_event_fn)(const char *event);
 

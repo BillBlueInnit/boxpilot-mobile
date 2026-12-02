@@ -9,7 +9,8 @@ import { useT } from '@/core/hooks';
 import { extraTargetGroups } from '@/core/rules-ui';
 import { attempt, isRunning, notify, useStore } from '@/core/store';
 import { askChoice } from '@/ui/dialogs';
-import { EmptyState, GUTTER, Screen } from '@/ui/kit';
+import { EmptyState, Screen } from '@/ui/kit';
+import { WIDE_MAX_WIDTH, useLayout } from '@/ui/layout';
 import { isIOS, usePalette } from '@/ui/theme';
 
 type Row = ConnectionInfo & { up: number; down: number };
@@ -19,6 +20,7 @@ export default function ConnectionsPage() {
   const t = useT();
   const router = useRouter();
   const palette = usePalette();
+  const { tablet, twoPane, gutter } = useLayout();
   const running = useStore((s) => isRunning(s.status));
   const groups = useStore((s) => s.groups);
   const providers = useStore((s) => s.ruleProviders);
@@ -135,6 +137,7 @@ export default function ConnectionsPage() {
   return (
     <Screen
       title={t('nav.connections')}
+      wide
       scroll={false}
       search={running ? { placeholder: t('conn.filter'), onChange: setFilter } : undefined}
       actions={
@@ -147,10 +150,15 @@ export default function ConnectionsPage() {
         keyExtractor={(c) => c.id}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingBottom: 32,
+          width: '100%',
+          maxWidth: tablet ? WIDE_MAX_WIDTH : undefined,
+          alignSelf: 'center',
+        }}
         ListHeaderComponent={
           snapshot && rows.length > 0 ? (
-            <Text style={{ fontSize: 13, color: palette.secondary, marginHorizontal: GUTTER + 16, marginVertical: 8 }}>
+            <Text style={{ fontSize: 13, color: palette.secondary, marginHorizontal: gutter + 16, marginVertical: 8 }}>
               {t('conn.subtitle', [rows.length, formatBytes(snapshot.upload_total), formatBytes(snapshot.download_total)])}
             </Text>
           ) : undefined
@@ -167,6 +175,8 @@ export default function ConnectionsPage() {
             connection={item}
             first={index === 0}
             last={index === shown.length - 1}
+            twoPane={twoPane}
+            gutter={gutter}
             onPress={() => void menu(item)}
           />
         )}
@@ -179,19 +189,24 @@ function ConnectionRow({
   connection: c,
   first,
   last,
+  twoPane,
+  gutter,
   onPress,
 }: {
   connection: Row;
   first: boolean;
   last: boolean;
+  twoPane: boolean;
+  gutter: number;
   onPress: () => void;
 }) {
   const palette = usePalette();
   const radius = isIOS ? 26 : 24;
+  const meta = [outboundLabel(c.outbound), c.rule, c.process].filter(Boolean).join(' · ');
   return (
     <View
       style={{
-        marginHorizontal: GUTTER,
+        marginHorizontal: gutter,
         backgroundColor: palette.card,
         borderTopLeftRadius: first ? radius : 0,
         borderTopRightRadius: first ? radius : 0,
@@ -211,18 +226,54 @@ function ConnectionRow({
           paddingVertical: 10,
           backgroundColor: isIOS && pressed ? palette.fill : undefined,
         })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: '500', color: palette.text }}>
-            {c.target}
-          </Text>
-          <Text style={{ fontSize: 11, fontWeight: '600', color: palette.secondary }}>{c.network.toUpperCase()}</Text>
-        </View>
-        <Text numberOfLines={1} style={{ fontSize: 12, color: palette.secondary, marginTop: 3 }}>
-          {[outboundLabel(c.outbound), c.rule, c.process].filter(Boolean).join(' · ')}
-        </Text>
-        <Text style={{ fontSize: 12, color: palette.secondary, marginTop: 2, fontVariant: ['tabular-nums'] }}>
-          {`↑ ${formatSpeed(c.up)}  ↓ ${formatSpeed(c.down)}  ·  ${formatBytes(c.upload + c.download)}`}
-        </Text>
+        {twoPane ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View
+                  style={{
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                    borderRadius: 5,
+                    backgroundColor: palette.fill,
+                  }}>
+                  <Text style={{ fontSize: 10, fontWeight: '700', color: palette.secondary }}>
+                    {c.network.toUpperCase()}
+                  </Text>
+                </View>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: '500', color: palette.text }}>
+                  {c.target}
+                </Text>
+              </View>
+              <Text numberOfLines={1} style={{ fontSize: 12, color: palette.secondary, marginTop: 3 }}>
+                {meta}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ fontSize: 12, fontWeight: '500', color: palette.text, fontVariant: ['tabular-nums'] }}>
+                {`↑ ${formatSpeed(c.up)}  ↓ ${formatSpeed(c.down)}`}
+              </Text>
+              <Text style={{ fontSize: 12, color: palette.secondary, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+                {formatBytes(c.upload + c.download)}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: '500', color: palette.text }}>
+                {c.target}
+              </Text>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.secondary }}>{c.network.toUpperCase()}</Text>
+            </View>
+            <Text numberOfLines={1} style={{ fontSize: 12, color: palette.secondary, marginTop: 3 }}>
+              {meta}
+            </Text>
+            <Text style={{ fontSize: 12, color: palette.secondary, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+              {`↑ ${formatSpeed(c.up)}  ↓ ${formatSpeed(c.down)}  ·  ${formatBytes(c.upload + c.download)}`}
+            </Text>
+          </>
+        )}
       </Pressable>
     </View>
   );

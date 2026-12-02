@@ -12,6 +12,7 @@ import { type Notice, useStore } from '../core/store';
 import { tr } from '../i18n';
 import { Icon } from './icons';
 import { Spinner } from './kit';
+import { useLayout } from './layout';
 import { isIOS, latencyColor, usePalette } from './theme';
 
 /** The big round button on the dashboard. */
@@ -162,6 +163,7 @@ export function NoticeHost() {
 }
 
 function AndroidNotice({ notice }: { notice: Notice | null }) {
+  const { showRail, railWidth } = useLayout();
   // The newest notice shows until it is dismissed (by its timer or the user).
   const [dismissed, setDismissed] = useState(0);
   const shown = notice && notice.id !== dismissed ? notice : null;
@@ -173,7 +175,8 @@ function AndroidNotice({ notice }: { notice: Notice | null }) {
       onDismiss={dismiss}
       icon="close"
       onIconPress={shown?.kind === 'error' ? dismiss : undefined}
-      wrapperStyle={{ bottom: 88 }}>
+      style={{ maxWidth: 520, alignSelf: 'center' }}
+      wrapperStyle={{ bottom: showRail ? 20 : 88, left: showRail ? railWidth : 0 }}>
       {shown?.text ?? ''}
     </Snackbar>
   );

@@ -6,14 +6,14 @@ import { useState } from 'react';
 import { RULE_FORMATS, type RuleFormat, type RuleProvider, blankRuleProvider, engine } from '@/core/engine';
 import { outboundLabel } from '@/core/format';
 import { useT } from '@/core/hooks';
-import { OWN_GROUP_VALUE, extraTargetGroups } from '@/core/rules-ui';
+import { extraTargetGroups } from '@/core/rules-ui';
 import { attempt, notify, useStore } from '@/core/store';
-import { ChoiceRow, Field, Row, Screen, Section, useClose } from '@/ui/kit';
+import { ChoiceRow, Field, Row, Screen, Section, SwitchRow, useClose } from '@/ui/kit';
 import { isIOS } from '@/ui/theme';
 
 const isUrl = (text: string) => /^https?:\/\/\S+$/.test(text);
 
-/** Adds or edits a rule-set (`id` edits). */
+/** Adds or edits a rule-set (`id` edits), matching desktop `RuleEditor`. */
 export default function EditRule() {
   const t = useT();
   const router = useRouter();
@@ -32,11 +32,11 @@ export default function EditRule() {
   const [saving, setSaving] = useState(false);
   const patch = (changes: Partial<RuleProvider>) => setRule((r) => ({ ...r, ...changes }));
 
-  const source = rule.source.trim();
+  const source = rule.source.trim().replace(/^"+|"+$/g, '');
+  const trimmedHours = hours.trim();
   const errors = {
-    // A file the app copied in (see chooseFile) is an absolute path.
     source: isUrl(source) || source.startsWith('/') ? null : t('rules.err_source'),
-    interval: /^\d+$/.test(hours.trim()) ? null : t('editor.err_interval'),
+    interval: trimmedHours === '' || /^\d+$/.test(trimmedHours) ? null : t('editor.err_interval'),
   };
   const shown = (e: string | null) => (checked ? e : null);
 
@@ -60,38 +60,47 @@ export default function EditRule() {
     }
   };
 
+  const canGroup = !['reject', 'block'].includes(rule.target.toLowerCase());
+
   const save = async () => {
     setChecked(true);
     if (Object.values(errors).some(Boolean)) return;
     setSaving(true);
+    const derivedName =
+      rule.name.trim() ||
+      source
+        .split(/[\\/]/)
+        .pop()
+        ?.split(/[.?]/)[0] ||
+      'rule-set';
     const next: RuleProvider = {
       ...rule,
       source,
-      name: rule.name.trim() || source.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, '') || source,
-      interval_hours: Number(hours.trim()),
-      own_group: rule.own_group && rule.target !== 'reject',
+      name: derivedName,
+      interval_hours: trimmedHours === '' ? 24 : Number(trimmedHours),
+      own_group: rule.own_group && canGroup,
     };
     const saved = await attempt(engine.saveRuleProvider(next));
     setSaving(false);
     if (saved !== undefined) close();
   };
 
-  const extraGroups = extraTargetGroups(groups, providers, customGroups).filter((g) => g !== rule.name);
-  const currentTarget = rule.own_group && rule.target !== 'reject' ? OWN_GROUP_VALUE : rule.target;
+  const extraGroups = extraTargetGroups(groups, providers, customGroups).filter(
+    (g) => g.toLowerCase() !== rule.name.toLowerCase(),
+  );
   const targetOptions = [
     { value: 'proxy', label: t('target.proxy') },
     { value: 'direct', label: t('target.direct') },
     { value: 'reject', label: t('target.reject') },
-    { value: OWN_GROUP_VALUE, label: t('rules.own_group_option') },
     ...extraGroups.map((g) => ({ value: g, label: outboundLabel(g) })),
   ];
-  if (!targetOptions.some((o) => o.value === currentTarget)) {
-    targetOptions.push({ value: currentTarget, label: outboundLabel(currentTarget) });
+  if (!targetOptions.some((o) => o.value.toLowerCase() === rule.target.toLowerCase())) {
+    targetOptions.push({ value: rule.target, label: outboundLabel(rule.target) });
   }
 
   return (
     <Screen
-      title={isNew ? t('rules.add_title') : t('rules.edit_title')}
+      title={isNew ? t('btn.add_ruleset') : t('rules.edit_title')}
       modal
       actions={[
         {
@@ -105,25 +114,25 @@ export default function EditRule() {
       ]}>
       <Section header={t('rules.source')} footer={t('rules.source_hint')}>
         <Field
+          label={t('editor.name')}
+          value={rule.name}
+          onChange={(name) => patch({ name })}
+          placeholder="Google"
+        />
+        <Field
           testID="rule-source"
           label={t('rules.source')}
           value={rule.source}
           onChange={(v) => patch({ source: v })}
-          placeholder="https://"
+          placeholder="https://…/Google.list"
           keyboardType="url"
           autoFocus={isNew}
           error={shown(errors.source)}
         />
         <Row
-          title={t('subs.choose_file')}
+          title={t('btn.browse')}
           icon={{ name: 'folder', color: isIOS ? '#007AFF' : undefined }}
           onPress={() => void chooseFile()}
-        />
-        <Field
-          label={t('editor.name')}
-          value={rule.name}
-          onChange={(name) => patch({ name })}
-          placeholder={t('editor.name_ph')}
         />
       </Section>
 
@@ -140,16 +149,18 @@ export default function EditRule() {
         <ChoiceRow
           title={t('rules.target')}
           message={t('rules.target_hint')}
-          value={currentTarget}
+          value={rule.target}
           options={targetOptions}
-          onChange={(picked) => {
-            if (picked === OWN_GROUP_VALUE) {
-              patch({ target: rule.target === 'reject' ? 'proxy' : rule.target, own_group: true });
-            } else {
-              patch({ target: picked, own_group: false });
-            }
-          }}
+          onChange={(target) => patch({ target })}
         />
+        {canGroup ? (
+          <SwitchRow
+            title={t('rules.own_group')}
+            subtitle={t('rules.own_group_desc_mobile')}
+            value={rule.own_group}
+            onChange={(own_group) => patch({ own_group })}
+          />
+        ) : null}
       </Section>
 
       <Section>
@@ -157,17 +168,18 @@ export default function EditRule() {
           label={t('editor.interval')}
           value={hours}
           onChange={setHours}
+          placeholder="24"
           keyboardType="number-pad"
           helper={t('editor.interval_hint')}
           error={shown(errors.interval)}
         />
       </Section>
 
-      {existing ? (
+      {existing && existing.editable ? (
         <Section>
           <Row
             title={t('btn.edit_file')}
-            icon={{ name: 'edit', color: isIOS ? '#8E8E93' : undefined }}
+            icon={{ name: 'logs', color: isIOS ? '#8E8E93' : undefined }}
             chevron
             onPress={() => router.push({ pathname: '/rule-text', params: { id: existing.id } })}
           />

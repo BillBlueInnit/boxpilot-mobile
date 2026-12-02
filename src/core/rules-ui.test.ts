@@ -38,7 +38,7 @@ test('rules-ui formats curated presets and hides raw GitHub URLs', () => {
   assert.equal(providerTargetLabel(preset), 'Own group');
 
   const external = makeProvider();
-  assert.equal(providerSummary(external), 'raw.githubusercontent.com / geosite-ai.srs');
+  assert.equal(providerSummary(external), 'raw.githubusercontent.com · geosite-ai.srs');
   assert.equal(providerTargetLabel(external), 'Proxy');
 
   const rejected = makeProvider({ target: 'reject', own_group: true });
@@ -51,7 +51,8 @@ test('rules-ui formats targets, kinds, placeholders and profiles across locales'
   assert.equal(targetLabel('direct'), '直连');
   assert.equal(targetLabel('reject'), '拦截');
   assert.equal(targetLabel('AI Services'), 'AI 服务');
-  assert.equal(kindLabel('DOMAIN-SUFFIX'), '网站（含子域名）');
+  assert.equal(kindLabel('DOMAIN-SUFFIX'), '网站 (含子域名)');
+  assert.equal(kindLabel('RULE-SET'), '规则集链接');
   assert.match(kindPlaceholder('IP-CIDR'), /CIDR|IP/);
   assert.equal(profileMeta('daily').title, '日常推荐');
   setLanguage('en');

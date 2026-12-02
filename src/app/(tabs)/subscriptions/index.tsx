@@ -7,12 +7,14 @@ import { formatAgo, parseImportLink, usageText } from '@/core/format';
 import { useT, useTick } from '@/core/hooks';
 import { notify, useStore } from '@/core/store';
 import { Icon } from '@/ui/icons';
-import { Button, EmptyState, GUTTER, Screen, Spinner, Toggle } from '@/ui/kit';
+import { Button, EmptyState, Screen, Spinner, Toggle } from '@/ui/kit';
+import { useLayout } from '@/ui/layout';
 import { isIOS, usePalette } from '@/ui/theme';
 
 export default function Subscriptions() {
   const t = useT();
   const router = useRouter();
+  const { twoPane, gutter } = useLayout();
   const subscriptions = useStore((s) => s.subscriptions);
   const local = useStore((s) => s.local);
   const updating = useStore((s) => s.updating);
@@ -32,10 +34,19 @@ export default function Subscriptions() {
     else router.push({ pathname: '/add-node', params: { text } });
   };
 
+  const allSubs = [...subscriptions, ...(local ? [local] : [])];
+  const rows: Subscription[][] = [];
+  if (twoPane) {
+    for (let i = 0; i < allSubs.length; i += 2) {
+      rows.push(allSubs.slice(i, i + 2));
+    }
+  }
+
   return (
     <Screen
       title={t('nav.subscriptions')}
       root
+      wide
       onRefresh={subscriptions.some((s) => s.url !== '') ? () => void engine.updateAllSubscriptions() : undefined}
       refreshing={anyUpdating}
       actions={[
@@ -53,31 +64,56 @@ export default function Subscriptions() {
           ],
         },
       ]}>
-      {subscriptions.length === 0 && !local ? (
+      {allSubs.length === 0 ? (
         <EmptyState
           icon="subscriptions"
           title={t('subs.empty_title')}
           message={t('subs.empty_hint')}
           action={
-            <Button testID="add-subscription" label={t('btn.add_subscription')} onPress={() => router.push('/edit-subscription')} />
+            <Button
+              testID="add-subscription"
+              label={t('btn.add_subscription')}
+              onPress={() => router.push('/edit-subscription')}
+            />
           }
         />
+      ) : twoPane ? (
+        <View style={{ paddingHorizontal: gutter, paddingTop: 12, gap: 14 }}>
+          {rows.map((pair, rIdx) => (
+            <View key={rIdx} style={{ flexDirection: 'row', gap: 14 }}>
+              {pair.map((sub) => (
+                <View key={sub.id} style={{ flex: 1, minWidth: 0 }}>
+                  <SubscriptionCard sub={sub} updating={updating.includes(sub.id)} inGrid />
+                </View>
+              ))}
+              {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
+            </View>
+          ))}
+        </View>
       ) : (
         <View style={{ paddingTop: isIOS ? 8 : 4 }}>
-          {subscriptions.map((sub) => (
+          {allSubs.map((sub) => (
             <SubscriptionCard key={sub.id} sub={sub} updating={updating.includes(sub.id)} />
           ))}
-          {local ? <SubscriptionCard sub={local} updating={false} /> : null}
         </View>
       )}
     </Screen>
   );
 }
 
-function SubscriptionCard({ sub, updating }: { sub: Subscription; updating: boolean }) {
+function SubscriptionCard({
+  sub,
+  updating,
+  inGrid,
+}: {
+  sub: Subscription;
+  updating: boolean;
+  inGrid?: boolean;
+}) {
   const t = useT();
   const palette = usePalette();
   const router = useRouter();
+  const { gutter } = useLayout();
   const isLocalNodes = sub.id === 'local-nodes';
   const name = isLocalNodes ? t('local.title') : sub.name || t('subs.untitled');
   const meta = [
@@ -99,8 +135,9 @@ function SubscriptionCard({ sub, updating }: { sub: Subscription; updating: bool
       onPress={() => router.push({ pathname: '/subscription/[id]', params: { id: sub.id } })}
       android_ripple={{ color: palette.fill }}
       style={({ pressed }) => ({
-        marginHorizontal: GUTTER,
-        marginTop: 12,
+        flex: inGrid ? 1 : undefined,
+        marginHorizontal: inGrid ? 0 : gutter,
+        marginTop: inGrid ? 0 : 12,
         padding: 16,
         borderRadius: isIOS ? 26 : 24,
         borderCurve: 'continuous',
@@ -110,7 +147,9 @@ function SubscriptionCard({ sub, updating }: { sub: Subscription; updating: bool
       })}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '600', color: sub.enabled ? palette.text : palette.tertiary }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontSize: 17, fontWeight: '600', color: sub.enabled ? palette.text : palette.tertiary }}>
             {name}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>

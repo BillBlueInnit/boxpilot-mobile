@@ -142,6 +142,10 @@ export type RuleProvider = {
   preset?: string | null;
   /** Short human-readable subtitle for curated/external rule-sets. */
   description?: string;
+  /** Live download status from the engine. */
+  updating?: boolean;
+  /** True when a local or converted text file can be edited in-app. */
+  editable?: boolean;
 };
 
 export type RuleProfileId = 'daily' | 'minimal' | 'streaming' | 'direct_first';
@@ -169,6 +173,7 @@ export type CustomRuleKind =
   | 'DST-PORT'
   | 'GEOSITE'
   | 'GEOIP'
+  | 'RULE-SET'
   | 'DOMAIN-REGEX'
   | 'PROCESS-PATH'
   | 'SRC-IP-CIDR'
@@ -183,10 +188,23 @@ export const CUSTOM_RULE_KINDS: CustomRuleKind[] = [
   'DST-PORT',
   'GEOSITE',
   'GEOIP',
+  'RULE-SET',
   'DOMAIN-REGEX',
   'PROCESS-PATH',
   'SRC-IP-CIDR',
   'NETWORK',
+];
+
+/** Everyday match types surfaced in the inline quick-add bar (matching PC `CustomRuleKind::QUICK`). */
+export const CUSTOM_RULE_QUICK_KINDS: CustomRuleKind[] = [
+  'DOMAIN-SUFFIX',
+  'DOMAIN',
+  'DOMAIN-KEYWORD',
+  'PROCESS-NAME',
+  'IP-CIDR',
+  'DST-PORT',
+  'GEOSITE',
+  'GEOIP',
 ];
 
 export type CustomRule = {

@@ -11,7 +11,7 @@ use crate::api::{self, Platform};
 /// Starts (or reloads) the core. Returns NULL or an empty string on success,
 /// else a `strdup`ed error.
 pub type StartFn = unsafe extern "C" fn(config: *const c_char) -> *mut c_char;
-pub type StopFn = unsafe extern "C" fn();
+pub type StopFn = unsafe extern "C" fn(immediate: bool);
 pub type EventFn = unsafe extern "C" fn(event: *const c_char);
 
 unsafe extern "C" {
@@ -39,9 +39,9 @@ impl Platform for AppleHost {
         }
     }
 
-    fn stop_core(&self) {
+    fn stop_core(&self, immediate: bool) {
         // SAFETY: a plain callback into the app.
-        unsafe { (self.stop)() }
+        unsafe { (self.stop)(immediate) }
     }
 
     fn emit(&self, event: &str) {

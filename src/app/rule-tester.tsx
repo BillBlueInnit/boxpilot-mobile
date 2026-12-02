@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { type RuleMatchLayer, type RuleMatchResult, engine } from '@/core/engine';
+import { outboundLabel } from '@/core/format';
 import { useT } from '@/core/hooks';
 import { targetLabel, targetTint } from '@/core/rules-ui';
 import { focusProxyGroup, useStore } from '@/core/store';
 import { FadeInView, selectionHaptic } from '@/ui/anim';
-import { Card, Chip, Field, GUTTER, Row, Screen, Section, useClose } from '@/ui/kit';
-import { usePalette } from '@/ui/theme';
+import { Card, Chip, Field, Row, Screen, Section, useClose } from '@/ui/kit';
+import { useLayout } from '@/ui/layout';
+import { isIOS, usePalette } from '@/ui/theme';
 
 const SAMPLES = ['chatgpt.com', 'youtube.com', 'bilibili.com', '192.168.1.1'];
 
@@ -19,9 +21,9 @@ function layerLabel(t: (key: string, args?: (string | number)[]) => string, laye
     case 'custom_rule':
       return t('rules.match_custom', [layer.line_index + 1]);
     case 'custom_group':
-      return t('rules.match_custom_group_mobile', [layer.name]);
+      return t('rules.match_custom_group', [layer.name]);
     case 'rule_set':
-      return t('rules.match_ruleset', [layer.name]);
+      return t('rules.match_ruleset', [outboundLabel(layer.name)]);
     case 'built_in':
       return t('rules.match_builtin');
     case 'fallback':
@@ -29,12 +31,13 @@ function layerLabel(t: (key: string, args?: (string | number)[]) => string, laye
   }
 }
 
-/** Simulates the routing pipeline for a domain, URL, IP or app name. */
+/** Simulates the routing pipeline for a domain, URL, IP or app name (matching desktop RuleTesterView). */
 export default function RuleTester() {
   const t = useT();
   const palette = usePalette();
   const router = useRouter();
   const close = useClose();
+  const { gutter } = useLayout();
   const providers = useStore((s) => s.ruleProviders);
   const customGroups = useStore((s) => s.customRuleGroups);
   const [query, setQuery] = useState('');
@@ -53,12 +56,12 @@ export default function RuleTester() {
           if (alive) setResult(null);
         },
       );
-    }, 140);
+    }, 60);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, providers, customGroups]);
 
   const ruleSetId = result?.layer.kind === 'rule_set' ? result.layer.id : null;
   const customGroupId = result?.layer.kind === 'custom_group' ? result.layer.id : null;
@@ -83,7 +86,7 @@ export default function RuleTester() {
   };
 
   return (
-    <Screen title={t('btn.test_rules')} modal dismissLabel={t('btn.close')}>
+    <Screen title={t('btn.test_rules')} modal dismissLabel={t('btn.done')}>
       <Section footer={t('rules.pipeline_subtitle')}>
         <Field
           testID="rule-tester-input"
@@ -93,12 +96,12 @@ export default function RuleTester() {
             setQuery(v);
             if (v.trim() === '') setResult(null);
           }}
-          placeholder={t('rules.tester_placeholder_mobile')}
+          placeholder={t('rules.tester_placeholder')}
           autoFocus
         />
       </Section>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: GUTTER, marginTop: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: gutter, marginTop: 14 }}>
         {SAMPLES.map((sample) => (
           <Chip
             key={sample}
@@ -113,12 +116,9 @@ export default function RuleTester() {
       </View>
 
       {result ? (
-        <FadeInView key={`${result.query}:${result.rule}`}>
-          <Card style={{ marginHorizontal: GUTTER, marginTop: 18 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: palette.accent, flexShrink: 1 }}>
-                {layerLabel(t, result.layer)}
-              </Text>
+        <FadeInView key={`${result.query}:${result.rule}:${result.target}`}>
+          <Card style={{ marginHorizontal: gutter, marginTop: 16 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <View
                 style={{
                   paddingHorizontal: 10,
@@ -126,24 +126,44 @@ export default function RuleTester() {
                   borderRadius: 999,
                   backgroundColor: palette.fill,
                 }}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: targetTint(palette, result.target) }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: palette.text }}>
+                  {layerLabel(t, result.layer)}
+                </Text>
+              </View>
+              <Text
+                selectable
+                style={{
+                  fontSize: 13,
+                  fontFamily: isIOS ? 'Menlo' : 'monospace',
+                  color: palette.secondary,
+                  flexShrink: 1,
+                }}>
+                {result.rule}
+              </Text>
+              <Text style={{ fontSize: 13, color: palette.secondary }}>→</Text>
+              <View
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  borderRadius: 999,
+                  backgroundColor: palette.fill,
+                }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: targetTint(palette, result.target) }}>
                   {targetLabel(result.target)}
                 </Text>
               </View>
+              {result.approximate ? (
+                <View
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: 999,
+                    backgroundColor: palette.fill,
+                  }}>
+                  <Text style={{ fontSize: 11, color: palette.secondary }}>{t('rules.match_approx')}</Text>
+                </View>
+              ) : null}
             </View>
-            <Text
-              selectable
-              style={{
-                fontSize: 15,
-                fontWeight: '500',
-                color: palette.text,
-                marginTop: 10,
-              }}>
-              {result.rule}
-            </Text>
-            {result.approximate ? (
-              <Text style={{ fontSize: 12, color: palette.secondary, marginTop: 6 }}>{t('rules.match_approx')}</Text>
-            ) : null}
           </Card>
         </FadeInView>
       ) : null}

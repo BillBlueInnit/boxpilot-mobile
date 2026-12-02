@@ -28,7 +28,9 @@ pub trait Platform: Send + Sync + 'static {
     /// Starts (or reloads) the embedded core with this configuration. Blocks
     /// until the platform accepted it. Returns an empty string, or the error.
     fn start_core(&self, config: String) -> String;
-    fn stop_core(&self);
+    /// Stops the embedded core. When `immediate` is true (user disconnect, reset,
+    /// or failed start), tears down synchronously without the reload grace window.
+    fn stop_core(&self, immediate: bool);
     /// An engine event as JSON, for the UI.
     fn emit(&self, event: &str);
 }
@@ -39,13 +41,15 @@ static PLATFORM: OnceLock<Box<dyn Platform>> = OnceLock::new();
 static CORE_VERSION: OnceLock<CoreVersion> = OnceLock::new();
 /// Whether the platform's VPN permission is granted.
 static VPN_READY: AtomicBool = AtomicBool::new(false);
+/// Distinguishes an explicit stop/reset from an internal `restart_async` reload.
+static IMMEDIATE_STOP: AtomicBool = AtomicBool::new(false);
 
 const FALLBACK_VERSION: CoreVersion = CoreVersion { major: 1, minor: 14, patch: 0 };
 
 fn rt() -> &'static tokio::runtime::Runtime {
     RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
+            .worker_threads(4)
             .enable_all()
             .thread_name("boxpilot")
             .build()
@@ -67,6 +71,7 @@ impl CoreHost for Host {
 
     fn start(&self, config: String) -> BoxFuture<'static, Result<()>> {
         async move {
+            IMMEDIATE_STOP.store(false, Ordering::SeqCst);
             let platform = PLATFORM.get().ok_or_else(|| anyhow!("no platform"))?;
             let error = tokio::task::spawn_blocking(move || platform.start_core(config)).await?;
             if error.is_empty() { Ok(()) } else { Err(anyhow!(error)) }
@@ -76,8 +81,10 @@ impl CoreHost for Host {
 
     fn stop(&self) -> BoxFuture<'static, ()> {
         async move {
+            let immediate = IMMEDIATE_STOP.swap(false, Ordering::SeqCst)
+                || ENGINE.get().is_some_and(|e| matches!(e.status(), CoreStatus::Starting));
             if let Some(platform) = PLATFORM.get() {
-                let _ = tokio::task::spawn_blocking(move || platform.stop_core()).await;
+                let _ = tokio::task::spawn_blocking(move || platform.stop_core(immediate)).await;
             }
         }
         .boxed()
@@ -194,14 +201,32 @@ fn call(method: &str, a: Value) -> Result<Value> {
         // ------------------------------------------------------------ core
         "status" => status(e),
         "start" => {
+            IMMEDIATE_STOP.store(false, Ordering::SeqCst);
             rt().block_on(e.start_async())?;
             Value::Null
         }
         "stop" => {
+            let cur = e.status();
+            if !matches!(cur, CoreStatus::Stopped | CoreStatus::Failed(_)) {
+                IMMEDIATE_STOP.store(true, Ordering::SeqCst);
+            }
+            e.cancel_speed_test();
+            if matches!(cur, CoreStatus::Starting) {
+                // Abort `wait_ready` immediately instead of holding `proc.lock()` for 20s.
+                e.core_exited("stopped");
+            } else if cur.is_running() {
+                // Drop active proxy connections up front so libbox `closeService()`
+                // doesn't stall draining long-lived QUIC / HTTP2 streams.
+                let api = e.api();
+                let _ = rt().block_on(async {
+                    tokio::time::timeout(std::time::Duration::from_millis(300), api.close_all_connections()).await
+                });
+            }
             e.stop();
             Value::Null
         }
         "restart" => {
+            IMMEDIATE_STOP.store(false, Ordering::SeqCst);
             e.restart();
             Value::Null
         }
@@ -246,6 +271,7 @@ fn call(method: &str, a: Value) -> Result<Value> {
         }
         // Deletes the chosen data. The core is stopped; the app should restart.
         "reset" => {
+            IMMEDIATE_STOP.store(true, Ordering::SeqCst);
             e.reset_blocking(ResetScope {
                 settings: arg(&a, "settings")?,
                 subscriptions: arg(&a, "subscriptions")?,
@@ -360,7 +386,21 @@ fn call(method: &str, a: Value) -> Result<Value> {
         }
 
         // ----------------------------------------------------------- rules
-        "ruleProviders" => serde_json::to_value(e.rule_providers())?,
+        "ruleProviders" => e
+            .rule_providers()
+            .into_iter()
+            .map(|p| {
+                let updating = e.is_updating(&p.id);
+                let editable = e.rule_provider_text_file(&p.id).is_some();
+                let mut v = serde_json::to_value(&p)?;
+                if let Some(obj) = v.as_object_mut() {
+                    obj.insert("updating".into(), json!(updating));
+                    obj.insert("editable".into(), json!(editable));
+                }
+                Ok(v)
+            })
+            .collect::<Result<Vec<Value>>>()?
+            .into(),
         // Adds or saves a rule-set; returns its id. It is fetched right away.
         "saveRuleProvider" => {
             let p: RuleProvider = arg(&a, "provider")?;

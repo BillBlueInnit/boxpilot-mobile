@@ -14,7 +14,7 @@ export function providerTitle(p: RuleProvider): string {
   return p.name;
 }
 
-/** Short description for a rule-set row (hides noisy raw URLs). */
+/** Short description for a rule-set row (hides noisy raw URLs, matching PC `short_source`). */
 export function providerSummary(p: RuleProvider): string {
   if (p.preset) return tr(`svc.${p.preset}_desc`);
   if (p.description && p.description.trim() !== '') return p.description;
@@ -22,7 +22,7 @@ export function providerSummary(p: RuleProvider): string {
     if (/^https?:\/\//i.test(p.source)) {
       const u = new URL(p.source);
       const leaf = u.pathname.split('/').filter(Boolean).pop();
-      return leaf ? `${u.host} / ${leaf}` : u.host;
+      return leaf && leaf !== u.host ? `${u.host} · ${leaf}` : u.host;
     }
   } catch {
     // Fall through to plain filename.
@@ -70,6 +70,8 @@ export function kindLabel(kind: CustomRuleKind | null, fallback = ''): string {
       return tr('kind.geosite');
     case 'GEOIP':
       return tr('kind.geoip');
+    case 'RULE-SET':
+      return tr('kind.rule_set');
     case 'DOMAIN-REGEX':
       return tr('kind.domain_regex');
     case 'PROCESS-PATH':

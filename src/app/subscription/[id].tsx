@@ -1,19 +1,24 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { LOCAL_NODES_ID, type NodeInfo, engine } from '@/core/engine';
 import { formatAgo, formatInterval, usageText } from '@/core/format';
 import { useT } from '@/core/hooks';
 import { attempt, notify, useStore } from '@/core/store';
 import { askChoice, askConfirm } from '@/ui/dialogs';
-import { type MenuItem, Row, Screen, Section, SwitchRow, useClose } from '@/ui/kit';
+import { Heading, type MenuItem, Row, Screen, Section, SwitchRow, useClose } from '@/ui/kit';
+import { useLayout } from '@/ui/layout';
+import { isIOS, usePalette } from '@/ui/theme';
 
 /** One subscription: its switch, details and nodes. "Local nodes" shows here too. */
 export default function SubscriptionDetail() {
   const t = useT();
   const router = useRouter();
   const close = useClose();
+  const palette = usePalette();
+  const { twoPane, gutter } = useLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isLocalNodes = id === LOCAL_NODES_ID;
   const sub = useStore((s) => (isLocalNodes ? s.local : s.subscriptions.find((x) => x.id === id)));
@@ -122,9 +127,17 @@ export default function SubscriptionDetail() {
           .filter(Boolean)
           .join(' · ');
 
+  const nodeRows: { node: NodeInfo; index: number }[][] = [];
+  if (twoPane) {
+    for (let i = 0; i < nodes.length; i += 2) {
+      nodeRows.push(nodes.slice(i, i + 2).map((node, offset) => ({ node, index: i + offset })));
+    }
+  }
+
   return (
     <Screen
       title={name}
+      wide={twoPane}
       actions={[
         ...(isLocalNodes
           ? [{ icon: 'add' as const, label: t('btn.add_node'), onPress: () => router.push('/add-node') }]
@@ -162,19 +175,62 @@ export default function SubscriptionDetail() {
         ) : null}
         {schedule ? <Row title={t('subs.updates')} value={schedule} /> : null}
       </Section>
-      <Section
-        header={`${t('subs.nodes_title')} · ${nodes.length}`}
-        footer={isLocalNodes ? t('local.subtitle') : undefined}>
-        {nodes.map((node, i) => (
-          <Row
-            key={`${i}/${node.name}`}
-            title={node.name}
-            subtitle={`${node.protocol.toUpperCase()} · ${node.server}:${node.port}`}
-            subtitleLines={1}
-            onPress={() => void nodeMenu(node, i)}
-          />
-        ))}
-      </Section>
+
+      {twoPane && nodes.length > 0 ? (
+        <>
+          <Heading>{`${t('subs.nodes_title')} · ${nodes.length}`}</Heading>
+          <View style={{ paddingHorizontal: gutter, gap: 10 }}>
+            {nodeRows.map((pair, rIdx) => (
+              <View key={rIdx} style={{ flexDirection: 'row', gap: 10 }}>
+                {pair.map(({ node, index }) => (
+                  <Pressable
+                    key={`${index}/${node.name}`}
+                    onPress={() => void nodeMenu(node, index)}
+                    android_ripple={{ color: palette.fill }}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      minWidth: 0,
+                      paddingHorizontal: 16,
+                      paddingVertical: 12,
+                      borderRadius: isIOS ? 18 : 16,
+                      borderCurve: 'continuous',
+                      backgroundColor: palette.card,
+                      opacity: isIOS && pressed ? 0.72 : 1,
+                      overflow: 'hidden',
+                    })}>
+                    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '500', color: palette.text }}>
+                      {node.name}
+                    </Text>
+                    <Text numberOfLines={1} style={{ fontSize: 12, color: palette.secondary, marginTop: 3 }}>
+                      {`${node.protocol.toUpperCase()} · ${node.server}:${node.port}`}
+                    </Text>
+                  </Pressable>
+                ))}
+                {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
+              </View>
+            ))}
+          </View>
+          {isLocalNodes ? (
+            <Text style={{ fontSize: 13, color: palette.secondary, marginHorizontal: gutter + 16, marginTop: 8 }}>
+              {t('local.subtitle')}
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <Section
+          header={`${t('subs.nodes_title')} · ${nodes.length}`}
+          footer={isLocalNodes ? t('local.subtitle') : undefined}>
+          {nodes.map((node, i) => (
+            <Row
+              key={`${i}/${node.name}`}
+              title={node.name}
+              subtitle={`${node.protocol.toUpperCase()} · ${node.server}:${node.port}`}
+              subtitleLines={1}
+              onPress={() => void nodeMenu(node, i)}
+            />
+          ))}
+        </Section>
+      )}
     </Screen>
   );
 }

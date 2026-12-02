@@ -240,15 +240,23 @@ export async function connect() {
     // itself stops asking after two refusals.
     void PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => {});
   }
+  // Immediate visual feedback so tapping Connect never feels unresponsive.
+  set({ status: { state: 'starting' } });
   // The engine reports a failure through its status.
   await engine.start().catch(() => {});
 }
 
-export const disconnect = () => void engine.stop();
+export function disconnect() {
+  const { status } = get();
+  if (status.state === 'stopped' || status.state === 'stopping') return;
+  set({ status: { state: 'stopping' }, connectedSince: null });
+  void engine.stop().catch(() => {});
+}
 
 export function toggle() {
   const { status } = get();
-  if (isRunning(status) || isBusy(status)) disconnect();
+  if (status.state === 'stopping') return;
+  if (isRunning(status) || status.state === 'starting') disconnect();
   else void connect();
 }
 

@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Native, { type PerAppMode } from '../../modules/boxpilot-core';
 import { useT } from '@/core/hooks';
 import { reloadCore } from '@/core/store';
 import { Icon } from '@/ui/icons';
-import { EmptyState, GUTTER, Screen, Segmented } from '@/ui/kit';
+import { EmptyState, Screen, Segmented } from '@/ui/kit';
+import { WIDE_MAX_WIDTH, useLayout } from '@/ui/layout';
 import { usePalette } from '@/ui/theme';
 
 type InstalledApp = { package: string; label: string };
+type AppRowItem = { kind: 'single'; app: InstalledApp; index: number } | { kind: 'pair'; apps: InstalledApp[]; rowIndex: number };
 
 const MODES: PerAppMode[] = ['all', 'include', 'exclude'];
 
@@ -36,6 +38,7 @@ function AppIcon({ pkg }: { pkg: string }) {
 export default function PerApp() {
   const t = useT();
   const palette = usePalette();
+  const { tablet, twoPane, gutter } = useLayout();
   const [saved] = useState(() => Native.perApp());
   const [mode, setMode] = useState<PerAppMode>(saved.mode);
   const [selected, setSelected] = useState<string[]>(saved.packages);
@@ -66,30 +69,57 @@ export default function PerApp() {
     }, 2000);
   };
 
-  const f = filter.toLowerCase();
-  const shown = (apps ?? [])
-    .filter((a) => f === '' || a.label.toLowerCase().includes(f) || a.package.includes(f))
-    // Selected apps first, so the choice is easy to review.
-    .sort((a, b) => Number(selected.includes(b.package)) - Number(selected.includes(a.package)));
+  const shown = useMemo(() => {
+    const f = filter.toLowerCase();
+    return (apps ?? [])
+      .filter((a) => f === '' || a.label.toLowerCase().includes(f) || a.package.includes(f))
+      // Selected apps first, so the choice is easy to review.
+      .sort((a, b) => Number(selected.includes(b.package)) - Number(selected.includes(a.package)));
+  }, [apps, filter, selected]);
+
+  const listItems = useMemo<AppRowItem[]>(() => {
+    if (mode === 'all') return [];
+    if (twoPane) {
+      const out: AppRowItem[] = [];
+      for (let i = 0; i < shown.length; i += 2) {
+        out.push({ kind: 'pair', apps: shown.slice(i, i + 2), rowIndex: i });
+      }
+      return out;
+    }
+    return shown.map((app, index) => ({ kind: 'single', app, index }));
+  }, [mode, twoPane, shown]);
+
+  const togglePkg = (pkg: string) => {
+    const checked = selected.includes(pkg);
+    changed(mode, checked ? selected.filter((p) => p !== pkg) : [...selected, pkg]);
+  };
 
   return (
     <Screen
       title={t('perapp.title')}
+      wide
       scroll={false}
       search={mode === 'all' ? undefined : { placeholder: t('perapp.search'), onChange: setFilter }}>
       <FlatList
-        data={mode === 'all' ? [] : shown}
-        keyExtractor={(a) => a.package}
+        data={listItems}
+        keyExtractor={(it) => (it.kind === 'single' ? it.app.package : `pair-${it.rowIndex}`)}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingBottom: 32,
+          width: '100%',
+          maxWidth: tablet ? WIDE_MAX_WIDTH : undefined,
+          alignSelf: 'center',
+        }}
         ListHeaderComponent={
-          <View style={{ marginHorizontal: GUTTER, marginTop: 8 }}>
-            <Segmented
-              labels={[t('perapp.mode_all'), t('perapp.mode_include'), t('perapp.mode_exclude')]}
-              index={MODES.indexOf(mode)}
-              onChange={(i) => changed(MODES[i], selected)}
-            />
+          <View style={{ marginHorizontal: gutter, marginTop: 8 }}>
+            <View style={{ maxWidth: tablet ? 480 : undefined }}>
+              <Segmented
+                labels={[t('perapp.mode_all'), t('perapp.mode_include'), t('perapp.mode_exclude')]}
+                index={MODES.indexOf(mode)}
+                onChange={(i) => changed(MODES[i], selected)}
+              />
+            </View>
             <Text style={{ fontSize: 13, lineHeight: 18, color: palette.secondary, margin: 12 }}>
               {`${t(`perapp.desc_${mode}`)} ${t('perapp.applies')}`}
             </Text>
@@ -103,14 +133,64 @@ export default function PerApp() {
         ListEmptyComponent={
           mode !== 'all' && apps == null ? <EmptyState icon="apps" title={t('perapp.loading')} /> : undefined
         }
-        renderItem={({ item, index }) => {
-          const checked = selected.includes(item.package);
-          const toggle = () =>
-            changed(mode, checked ? selected.filter((p) => p !== item.package) : [...selected, item.package]);
+        renderItem={({ item }) => {
+          if (item.kind === 'pair') {
+            return (
+              <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: gutter, marginBottom: 10 }}>
+                {item.apps.map((app) => {
+                  const checked = selected.includes(app.package);
+                  return (
+                    <View
+                      key={app.package}
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        backgroundColor: palette.card,
+                        borderRadius: 16,
+                        borderWidth: 1.5,
+                        borderColor: checked ? palette.accent : 'transparent',
+                        overflow: 'hidden',
+                      }}>
+                      <Pressable
+                        onPress={() => togglePkg(app.package)}
+                        android_ripple={{ color: palette.fill }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          paddingLeft: 14,
+                          paddingRight: 8,
+                          paddingVertical: 10,
+                        }}>
+                        <AppIcon pkg={app.package} />
+                        <View style={{ flex: 1, minWidth: 0, marginLeft: 14 }}>
+                          <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '500', color: palette.text }}>
+                            {app.label}
+                          </Text>
+                          <Text numberOfLines={1} style={{ fontSize: 12, color: palette.secondary, marginTop: 2 }}>
+                            {app.package}
+                          </Text>
+                        </View>
+                        <Icon
+                          name={checked ? 'checked' : 'unchecked'}
+                          size={22}
+                          color={checked ? palette.accent : palette.secondary}
+                          style={{ margin: 6 }}
+                        />
+                      </Pressable>
+                    </View>
+                  );
+                })}
+                {item.apps.length === 1 ? <View style={{ flex: 1 }} /> : null}
+              </View>
+            );
+          }
+
+          const { app, index } = item;
+          const checked = selected.includes(app.package);
           return (
             <View
               style={{
-                marginHorizontal: GUTTER,
+                marginHorizontal: gutter,
                 backgroundColor: palette.card,
                 borderTopLeftRadius: index === 0 ? 24 : 0,
                 borderTopRightRadius: index === 0 ? 24 : 0,
@@ -122,16 +202,16 @@ export default function PerApp() {
                 <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: palette.separator, marginLeft: 72 }} />
               ) : null}
               <Pressable
-                onPress={toggle}
+                onPress={() => togglePkg(app.package)}
                 android_ripple={{ color: palette.fill }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingVertical: 8 }}>
-                <AppIcon pkg={item.package} />
+                <AppIcon pkg={app.package} />
                 <View style={{ flex: 1, marginLeft: 16 }}>
                   <Text numberOfLines={1} style={{ fontSize: 16, color: palette.text }}>
-                    {item.label}
+                    {app.label}
                   </Text>
                   <Text numberOfLines={1} style={{ fontSize: 13, color: palette.secondary, marginTop: 2 }}>
-                    {item.package}
+                    {app.package}
                   </Text>
                 </View>
                 <Icon

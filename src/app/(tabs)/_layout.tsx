@@ -2,6 +2,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useT } from '@/core/hooks';
 import { ICONS, type IconName } from '@/ui/icons';
+import { useLayout } from '@/ui/layout';
 import { isIOS, usePalette } from '@/ui/theme';
 
 const TABS: { name: string; label: string; icon: IconName; selected: IconName }[] = [
@@ -11,14 +12,17 @@ const TABS: { name: string; label: string; icon: IconName; selected: IconName }[
   { name: 'settings', label: 'nav.settings', icon: 'settings', selected: 'settingsFilled' },
 ];
 
-/** The tab bar: UITabBar (Liquid Glass on iOS 26), Material 3 navigation bar on Android. */
+/** The tab bar: UITabBar (sidebar-adaptable on iPad, Liquid Glass on iOS 26), Material 3 bar/rail on Android. */
 export default function Tabs() {
   const t = useT();
   const palette = usePalette();
+  const { showRail } = useLayout();
   return (
     <NativeTabs
       // The iOS 26 bar would otherwise shrink to a pill when a page scrolls down.
       minimizeBehavior="never"
+      sidebarAdaptable={isIOS}
+      hidden={showRail}
       tintColor={palette.accent}
       backgroundColor={isIOS ? undefined : palette.card}
       indicatorColor={isIOS ? undefined : palette.fill}

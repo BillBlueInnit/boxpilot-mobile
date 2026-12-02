@@ -34,6 +34,7 @@ import {
 import { tr } from '../i18n';
 import { type Option, askChoice, askText } from './dialogs';
 import { ICONS, Icon, type IconName } from './icons';
+import { PAGE_MAX_WIDTH, WIDE_MAX_WIDTH, useLayout } from './layout';
 import { isIOS, useAppTheme, usePalette } from './theme';
 
 // The library's class typings predate React 19's.
@@ -84,6 +85,8 @@ type ScreenProps = {
   modal?: boolean;
   /** Leading button text for a modal sheet (defaults to Cancel). */
   dismissLabel?: string;
+  /** Allows wider multi-column tablet content (1120 dp) instead of form width (740 dp). */
+  wide?: boolean;
   actions?: Action[];
   search?: { placeholder: string; onChange: (text: string) => void };
   /** False when the child scrolls itself (a FlatList). */
@@ -103,6 +106,7 @@ function IosScreen({
   root,
   modal,
   dismissLabel,
+  wide,
   actions = [],
   search,
   scroll = true,
@@ -112,6 +116,8 @@ function IosScreen({
 }: ScreenProps) {
   const palette = usePalette();
   const close = useClose();
+  const { tablet } = useLayout();
+  const maxWidth = wide ? WIDE_MAX_WIDTH : PAGE_MAX_WIDTH;
   return (
     <>
       <Stack.Screen
@@ -173,7 +179,7 @@ function IosScreen({
           keyboardDismissMode="interactive"
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
           contentContainerStyle={{ paddingBottom: 32 }}>
-          {children}
+          {tablet ? <View style={{ width: '100%', maxWidth, alignSelf: 'center' }}>{children}</View> : children}
         </ScrollView>
       ) : (
         <View style={{ flex: 1, backgroundColor: palette.background }}>{children}</View>
@@ -182,39 +188,64 @@ function IosScreen({
   );
 }
 
-function AndroidScreen({ title, root, modal, actions = [], search, scroll = true, onRefresh, refreshing, children }: ScreenProps) {
+function AndroidScreen({
+  title,
+  root,
+  modal,
+  wide,
+  actions = [],
+  search,
+  scroll = true,
+  onRefresh,
+  refreshing,
+  children,
+}: ScreenProps) {
   const palette = usePalette();
   const close = useClose();
+  const { tablet, showRail, gutter } = useLayout();
+  const maxWidth = wide ? WIDE_MAX_WIDTH : PAGE_MAX_WIDTH;
   const [query, setQuery] = useState('');
   return (
     <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <Appbar.Header mode={root ? 'medium' : 'small'} style={{ backgroundColor: palette.background }}>
+      <Appbar.Header
+        mode={root && !tablet ? 'medium' : 'small'}
+        statusBarHeight={root && showRail ? undefined : undefined}
+        style={{ backgroundColor: palette.background, paddingHorizontal: tablet ? 8 : 0 }}>
         {modal ? (
           <Appbar.Action icon="close" accessibilityLabel={tr('btn.cancel')} onPress={close} />
         ) : root ? null : (
           // Not Appbar.BackAction: it draws its arrow from an icon font the app does not ship.
           <Appbar.Action icon="back" accessibilityLabel={tr('btn.back')} onPress={close} />
         )}
-        <Appbar.Content title={title} />
+        <Appbar.Content
+          title={title}
+          titleStyle={tablet && root ? { fontSize: 22, fontWeight: '600' } : undefined}
+        />
         {actions.map((a) => (
           <AndroidAction key={a.label} action={a} />
         ))}
       </Appbar.Header>
       {search ? (
-        <Searchbar
-          value={query}
-          // Named icons go through the app's icon set; Paper's defaults come
-          // from an icon font the app does not ship.
-          icon="search"
-          clearIcon="close"
-          placeholder={search.placeholder}
-          onChangeText={(text) => {
-            setQuery(text);
-            search.onChange(text);
-          }}
-          style={{ marginHorizontal: 16, marginBottom: 8 }}
-          elevation={0}
-        />
+        <View
+          style={
+            tablet
+              ? { width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: gutter, marginBottom: 8 }
+              : { marginHorizontal: 16, marginBottom: 8 }
+          }>
+          <Searchbar
+            value={query}
+            // Named icons go through the app's icon set; Paper's defaults come
+            // from an icon font the app does not ship.
+            icon="search"
+            clearIcon="close"
+            placeholder={search.placeholder}
+            onChangeText={(text) => {
+              setQuery(text);
+              search.onChange(text);
+            }}
+            elevation={0}
+          />
+        </View>
       ) : null}
       {scroll ? (
         <ScrollView
@@ -226,7 +257,7 @@ function AndroidScreen({ title, root, modal, actions = [], search, scroll = true
             ) : undefined
           }
           contentContainerStyle={{ paddingBottom: 32 }}>
-          {children}
+          {tablet ? <View style={{ width: '100%', maxWidth, alignSelf: 'center' }}>{children}</View> : children}
         </ScrollView>
       ) : (
         children
@@ -302,12 +333,13 @@ export function Section({
   style?: StyleProp<ViewStyle>;
 }) {
   const palette = usePalette();
+  const { gutter } = useLayout();
   const rows = Children.toArray(children).filter(Boolean);
   // Dividers start at the rows' text: after the icons when the rows have them.
   const hasIcons = rows.some((r) => isValidElement<{ icon?: unknown }>(r) && r.props.icon != null);
   const inset = isIOS ? (hasIcons ? 60 : 16) : 16;
   return (
-    <View style={[{ marginHorizontal: GUTTER, marginTop: isIOS ? 22 : 12 }, style]}>
+    <View style={[{ marginHorizontal: gutter, marginTop: isIOS ? 22 : 12 }, style]}>
       {header ? (
         <Text
           style={
@@ -346,10 +378,11 @@ export function Section({
 }
 
 /** A filled card for loose content (dashboard tiles). */
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   const palette = usePalette();
   return (
     <View
+      testID={testID}
       style={[
         {
           backgroundColor: palette.card,
@@ -365,14 +398,16 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** A small heading above loose content, lined up with section headers. */
-export function Heading({ children }: { children: string }) {
+export function Heading({ children, flush, first }: { children: string; flush?: boolean; first?: boolean }) {
   const palette = usePalette();
+  const { gutter } = useLayout();
+  const left = (flush ? 0 : gutter) + 16;
   return (
     <Text
       style={
         isIOS
-          ? { fontSize: 13, color: palette.header, marginLeft: GUTTER + 16, marginBottom: 7, marginTop: 22 }
-          : { fontSize: 14, fontWeight: '500', color: palette.header, marginLeft: GUTTER + 16, marginBottom: 8, marginTop: 20 }
+          ? { fontSize: 13, color: palette.header, marginLeft: left, marginBottom: 7, marginTop: first ? 0 : 22 }
+          : { fontSize: 14, fontWeight: '500', color: palette.header, marginLeft: left, marginBottom: 8, marginTop: first ? 0 : 20 }
       }>
       {children}
     </Text>
@@ -766,7 +801,7 @@ export function EmptyState({
 }) {
   const palette = usePalette();
   return (
-    <View style={{ alignItems: 'center', paddingHorizontal: 40, paddingVertical: 64 }}>
+    <View style={{ alignItems: 'center', paddingHorizontal: 40, paddingVertical: 64, maxWidth: 480, alignSelf: 'center' }}>
       <Icon name={icon} size={52} color={palette.secondary} />
       <Text style={{ fontSize: 20, fontWeight: '600', color: palette.text, marginTop: 16, textAlign: 'center' }}>
         {title}

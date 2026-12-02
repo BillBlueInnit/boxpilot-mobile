@@ -38,7 +38,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.net.InetSocketAddress
 
@@ -57,20 +56,26 @@ class BoxVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
         @Volatile
         var instance: BoxVpnService? = null
-            private set
+            internal set
 
         val running: Boolean
-            get() = instance?.started == true
+            get() = instance?.let { it.started && !it.stopping } == true
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val lock = Mutex()
     private var server: CommandServer? = null
     private var tun: ParcelFileDescriptor? = null
     private var pendingStop: Job? = null
+    private var pendingStopToken: Any? = null
 
     @Volatile
     private var started = false
+
+    @Volatile
+    internal var stopping = false
+
+    @Volatile
+    private var lastStartId = -1
 
     override fun onCreate() {
         super.onCreate()
@@ -83,82 +88,107 @@ class BoxVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             Core.invokeAsync("stop")
             return START_NOT_STICKY
         }
-        showNotification(connected = false)
-        val config = Core.pendingConfig
-        val answer = Core.pendingStart
-        Core.pendingConfig = null
-        Core.pendingStart = null
-        scope.launch {
-            val error = if (config == null) "no configuration" else startCore(config)
-            answer?.complete(error)
-            if (error.isNotEmpty()) stopCore(error, immediately = true)
+        lastStartId = startId
+        stopping = false
+        instance = this
+        showNotification(connected = started)
+        val pending = Core.pendingService
+        if (pending != null) {
+            Core.pendingService = null
+            pending.complete(this)
+        } else if (!started) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelfResult(startId)
         }
         return START_NOT_STICKY
     }
 
-    /** Starts the core, or reloads it in place when it already runs. */
-    suspend fun startCore(config: String): String {
+    /** Starts the core, or reloads it in place when it already runs. Caller holds [Core.vpnLock]. */
+    internal fun startCoreLocked(config: String): String {
         pendingStop?.cancel()
         pendingStop = null
-        return lock.withLock {
-            try {
-                NetworkMonitor.start()
-                val server = server ?: CommandServer(this, this).also {
-                    it.start()
-                    server = it
-                }
-                server.startOrReloadService(config, PerApp.overrideOptions(this@BoxVpnService))
-                started = true
-                showNotification(connected = true)
-                refreshTile()
-                ""
-            } catch (e: Exception) {
-                e.message ?: e.javaClass.simpleName
+        pendingStopToken = null
+        stopping = false
+        instance = this
+        return try {
+            NetworkMonitor.start()
+            val srv = server ?: CommandServer(this, this).also {
+                it.start()
+                server = it
             }
+            srv.startOrReloadService(config, PerApp.overrideOptions(this@BoxVpnService))
+            started = true
+            showNotification(connected = true)
+            refreshTile()
+            ""
+        } catch (e: Exception) {
+            e.message ?: e.javaClass.simpleName
         }
     }
 
     /**
-     * Stops the core. A stop the engine asks for waits briefly, because a reload
-     * is a stop followed by a start; [immediately] skips that.
+     * Stops the core. Reloads pass [immediate] = false so the VPN tunnel stays up
+     * across the stop -> start pair; user disconnects pass [immediate] = true so
+     * teardown completes synchronously under [Core.vpnLock] before returning.
      */
-    suspend fun stopCore(reason: String, immediately: Boolean = false) {
+    internal fun stopCoreLocked(immediate: Boolean) {
         pendingStop?.cancel()
-        if (!immediately) {
+        pendingStop = null
+        if (!immediate) {
+            val token = Any()
+            pendingStopToken = token
             pendingStop = scope.launch {
                 delay(STOP_GRACE_MS)
-                lock.withLock { teardown() }
+                Core.vpnLock.withLock {
+                    if (pendingStopToken === token) {
+                        pendingStopToken = null
+                        pendingStop = null
+                        teardownLocked()
+                    }
+                }
             }
             return
         }
-        lock.withLock { teardown() }
+        pendingStopToken = null
+        teardownLocked()
     }
 
-    private fun teardown() {
-        if (instance !== this) return
+    internal fun teardownLocked() {
+        pendingStop?.cancel()
+        pendingStop = null
+        pendingStopToken = null
+        if (stopping && server == null && tun == null) return
+        stopping = true
         started = false
+        if (instance === this) instance = null
+        // Drop foreground notification and close our ParcelFileDescriptor first:
+        // Go's sing-tun holds its own dup()ed fd, so as soon as inbound teardown
+        // closes that dup, the kernel tun0 refcount hits 0 and Android restores
+        // direct Wi-Fi/cellular routing without waiting for outbounds to drain.
+        runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
+        runCatching { tun?.close() }
+        tun = null
         runCatching { server?.closeService() }
         runCatching { server?.close() }
         server = null
-        runCatching { tun?.close() }
-        tun = null
         NetworkMonitor.stop()
-        instance = null
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        val id = lastStartId
+        if (id != -1) stopSelfResult(id) else stopSelf()
         refreshTile()
     }
 
     override fun onRevoke() {
         // Another VPN took over, or the user turned it off in system settings.
         scope.launch {
-            lock.withLock { teardown() }
+            Core.vpnLock.withLock { teardownLocked() }
             Core.coreExited(getString(R.string.vpn_revoked))
         }
     }
 
     override fun onDestroy() {
-        if (instance === this) teardown()
+        if (instance === this || server != null || tun != null) {
+            teardownLocked()
+        }
         scope.cancel()
         super.onDestroy()
     }
@@ -203,7 +233,7 @@ class BoxVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
     override fun serviceStop() {
         scope.launch {
-            lock.withLock { teardown() }
+            Core.vpnLock.withLock { teardownLocked() }
             Core.coreExited("stopped by the core")
         }
     }

@@ -7,7 +7,8 @@ object Native {
         /** Starts or reloads libbox; blocks until done. Empty string, or the error. */
         fun startCore(config: String): String
 
-        fun stopCore()
+        /** Stops libbox; when [immediate] is true, tears down synchronously without reload grace. */
+        fun stopCore(immediate: Boolean)
 
         /** An engine event as JSON. */
         fun onEvent(json: String)

@@ -51,10 +51,11 @@ object NetworkMonitor {
     fun start() {
         if (registered) return
         val cm = Core.connectivity
-        defaultNetwork = cm.activeNetwork
+        defaultNetwork = findPhysicalNetwork(cm)
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             cm.registerBestMatchingNetworkCallback(request, callback, handler)
@@ -64,41 +65,69 @@ object NetworkMonitor {
         registered = true
     }
 
+    @Suppress("DEPRECATION")
+    private fun findPhysicalNetwork(cm: ConnectivityManager): Network? {
+        cm.activeNetwork?.let { active ->
+            val caps = cm.getNetworkCapabilities(active)
+            if (caps != null &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            ) {
+                return active
+            }
+        }
+        return cm.allNetworks.firstOrNull { net ->
+            val caps = cm.getNetworkCapabilities(net)
+            caps != null &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }
+    }
+
     @Synchronized
     fun stop() {
         if (!registered) return
         runCatching { Core.connectivity.unregisterNetworkCallback(callback) }
+        handler.removeCallbacksAndMessages(null)
         registered = false
         defaultNetwork = null
+        listener = null
     }
 
     fun setListener(l: InterfaceUpdateListener?) {
         listener = l
-        report(defaultNetwork)
+        if (l != null) report(defaultNetwork, 0)
     }
 
     private fun changed(network: Network?) {
+        if (network != null) {
+            val caps = Core.connectivity.getNetworkCapabilities(network)
+            if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) return
+        }
         defaultNetwork = network
-        report(network)
+        report(network, 0)
     }
 
-    private fun report(network: Network?) {
+    private fun report(network: Network?, attempt: Int) {
         val l = listener ?: return
         if (network == null) {
-            l.updateDefaultInterface("", -1, false, false)
+            runCatching { l.updateDefaultInterface("", -1, false, false) }
             return
         }
-        // Link properties can lag behind the callback for a moment.
-        repeat(10) {
-            val name = Core.connectivity.getLinkProperties(network)?.interfaceName
-            val index = name?.let { runCatching { NetworkInterface.getByName(it)?.index }.getOrNull() }
-            if (name != null && index != null) {
-                val caps = Core.connectivity.getNetworkCapabilities(network)
-                val expensive = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false
-                l.updateDefaultInterface(name, index, expensive, false)
-                return
-            }
-            Thread.sleep(100)
+        val name = Core.connectivity.getLinkProperties(network)?.interfaceName
+        val index = name?.let { runCatching { NetworkInterface.getByName(it)?.index }.getOrNull() }
+        if (name != null && index != null) {
+            val caps = Core.connectivity.getNetworkCapabilities(network)
+            val expensive = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false
+            runCatching { l.updateDefaultInterface(name, index, expensive, false) }
+            return
+        }
+        // Link properties can lag behind the callback for a moment: retry off-thread.
+        if (attempt < 10) {
+            handler.postDelayed(
+                { if (registered && defaultNetwork == network) report(network, attempt + 1) },
+                100,
+            )
         }
     }
 

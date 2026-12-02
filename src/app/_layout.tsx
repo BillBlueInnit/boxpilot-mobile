@@ -10,7 +10,9 @@ import Native from '../../modules/boxpilot-core';
 import { startApp, useSetting, useStore } from '@/core/store';
 import { DialogHost } from '@/ui/dialogs';
 import { androidSymbol } from '@/ui/icons';
+import { useLayout } from '@/ui/layout';
 import { stackOptions } from '@/ui/tab-stack';
+import { TabletRail } from '@/ui/tablet-rail';
 import { ThemeProvider, buildTheme, isIOS } from '@/ui/theme';
 import { NoticeHost } from '@/ui/widgets';
 
@@ -29,6 +31,7 @@ export default function Root() {
   const language = useStore((s) => s.language);
   const themeSetting = useSetting('theme', 'system');
   const accent = useSetting('accent', 'system');
+  const { showRail } = useLayout();
 
   useEffect(() => {
     void startApp();
@@ -85,12 +88,17 @@ export default function Root() {
               </Text>
             </View>
           ) : ready ? (
-            <Stack screenOptions={stackOptions(palette.background)}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              {FORMS.map((name) => (
-                <Stack.Screen key={name} name={name} options={{ presentation: 'modal', headerTransparent: false }} />
-              ))}
-            </Stack>
+            <View style={{ flex: 1, flexDirection: 'row', backgroundColor: palette.background }}>
+              {showRail ? <TabletRail /> : null}
+              <View style={{ flex: 1 }}>
+                <Stack screenOptions={stackOptions(palette.background)}>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  {FORMS.map((name) => (
+                    <Stack.Screen key={name} name={name} options={{ presentation: 'modal', headerTransparent: false }} />
+                  ))}
+                </Stack>
+              </View>
+            </View>
           ) : (
             <View style={{ flex: 1, backgroundColor: palette.background }} />
           )}

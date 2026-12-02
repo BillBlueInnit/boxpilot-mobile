@@ -38,6 +38,15 @@ impl AndroidHost {
         let text: String = env.get_string(&JString::from(object)).ok()?.into();
         Some(text)
     }
+
+    fn call_bool(&self, name: &str, flag: bool) {
+        let Ok(mut env) = self.vm.attach_current_thread() else { return };
+        let _ = env.call_method(&self.host, name, "(Z)V", &[JValue::Bool(flag as jboolean)]);
+        if env.exception_check().unwrap_or(false) {
+            let _ = env.exception_describe();
+            let _ = env.exception_clear();
+        }
+    }
 }
 
 impl Platform for AndroidHost {
@@ -46,8 +55,8 @@ impl Platform for AndroidHost {
             .unwrap_or_else(|| "the VPN service did not answer".into())
     }
 
-    fn stop_core(&self) {
-        self.call("stopCore", "()V", None);
+    fn stop_core(&self, immediate: bool) {
+        self.call_bool("stopCore", immediate);
     }
 
     fn emit(&self, event: &str) {

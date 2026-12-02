@@ -140,8 +140,17 @@ private let startCore: @convention(c) (UnsafePointer<CChar>?) -> UnsafeMutablePo
     return answer.error.isEmpty ? nil : strdup(answer.error)
 }
 
-private let stopCore: @convention(c) () -> Void = {
-    _ = Task { await TunnelManager.shared.stop() }
+private let stopCore: @convention(c) (Bool) -> Void = { immediate in
+    if immediate {
+        let done = DispatchSemaphore(value: 0)
+        Task {
+            await TunnelManager.shared.stop(immediate: true)
+            done.signal()
+        }
+        done.wait()
+    } else {
+        _ = Task { await TunnelManager.shared.stop(immediate: false) }
+    }
 }
 
 private let onEvent: @convention(c) (UnsafePointer<CChar>?) -> Void = { event in

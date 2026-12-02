@@ -164,7 +164,10 @@ function ChoiceDialog({ request, close }: { request: ChoiceRequest; close: () =>
     request.done(value);
   };
   return (
-    <Dialog visible onDismiss={() => finish(undefined)} style={{ maxHeight: '80%' }}>
+    <Dialog
+      visible
+      onDismiss={() => finish(undefined)}
+      style={{ maxHeight: '80%', maxWidth: 480, width: '92%', alignSelf: 'center' }}>
       <Dialog.Title>{request.title}</Dialog.Title>
       {request.message ? (
         <Dialog.Content>
@@ -218,7 +221,10 @@ function TextDialog({ request, close }: { request: TextRequest; close: () => voi
     else finish(value);
   };
   return (
-    <Dialog visible onDismiss={() => finish(null)}>
+    <Dialog
+      visible
+      onDismiss={() => finish(null)}
+      style={{ maxWidth: 480, width: '92%', alignSelf: 'center' }}>
       <Dialog.Title>{request.title}</Dialog.Title>
       <Dialog.Content>
         {request.message ? (
@@ -269,7 +275,10 @@ function ConfirmDialog({ request, close }: { request: ConfirmRequest; close: () 
     request.done(value);
   };
   return (
-    <Dialog visible onDismiss={() => finish(false)}>
+    <Dialog
+      visible
+      onDismiss={() => finish(false)}
+      style={{ maxWidth: 480, width: '92%', alignSelf: 'center' }}>
       <Dialog.Title>{request.title}</Dialog.Title>
       {request.message ? (
         <Dialog.Content>
