@@ -88,6 +88,13 @@ npx expo prebuild --platform android --no-install
 cd android && ./gradlew assembleRelease
 ```
 
+For fast local phone/tablet iteration (`arm64-v8a` only, incremental without wiping caches):
+
+```bash
+npm run apk      # incremental Rust arm64-v8a + Gradle arm64-v8a release APK
+npm run apk:js   # skip Rust when only TS/JS or Kotlin changed
+```
+
 iOS, on a Mac:
 
 ```bash

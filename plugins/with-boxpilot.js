@@ -9,7 +9,7 @@
 // iOS needs the PacketTunnel extension target; native/ios/add_packet_tunnel.rb
 // adds it after prebuild, on macOS.
 
-const { withAppBuildGradle, withAndroidManifest } = require('expo/config-plugins');
+const { withAppBuildGradle, withAndroidManifest, withGradleProperties } = require('expo/config-plugins');
 
 const MARK = '// BoxPilot (plugins/with-boxpilot.js)';
 
@@ -95,4 +95,18 @@ function withManifest(config) {
   });
 }
 
-module.exports = (config) => withManifest(withGradle(config));
+function setGradleProp(items, key, value) {
+  const existing = items.find((p) => p.type === 'property' && p.key === key);
+  if (existing) existing.value = value;
+  else items.push({ type: 'property', key, value });
+}
+
+function withGradleTuning(config) {
+  return withGradleProperties(config, (c) => {
+    setGradleProp(c.modResults, 'org.gradle.caching', 'true');
+    setGradleProp(c.modResults, 'org.gradle.jvmargs', '-Xmx4096m -XX:MaxMetaspaceSize=1024m');
+    return c;
+  });
+}
+
+module.exports = (config) => withGradleTuning(withManifest(withGradle(config)));

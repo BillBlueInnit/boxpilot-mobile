@@ -8,6 +8,8 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "apk": "node scripts/build_apk_arm64.mjs",
+    "apk:js": "node scripts/build_apk_arm64.mjs --skip-rust",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"src/**/*.test.ts\""
