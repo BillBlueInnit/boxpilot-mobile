@@ -21,7 +21,7 @@ ICONS = """
 home* settings* star*
 add apps arrow_back arrow_downward arrow_right_alt arrow_upward article autorenew block bolt cable
 category check check_circle chevron_right close cloud_download content_copy content_paste
-delete devices dns download drag_handle edit error expand_more
+data_usage delete devices dns download drag_handle edit error expand_more
 filter_list flag folder_open info label lan language license link lock
 more_vert numbers open_in_new palette qr_code_2 qr_code_scanner
 refresh regular_expression rule schedule search select_all

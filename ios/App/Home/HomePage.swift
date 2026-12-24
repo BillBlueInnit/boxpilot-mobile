@@ -165,32 +165,31 @@ private struct ConnectionControl: View {
     }
 }
 
+/// Both speeds and the total of this connection, alike and in one row.
 private struct TrafficView: View {
     let traffic: Traffic
 
     var body: some View {
-        VStack(spacing: Space.sm) {
-            HStack {
-                speed("arrow.down", L10n.homeDownload, traffic.down, .blue)
-                speed("arrow.up", L10n.homeUpload, traffic.up, .upload)
-            }
-            Text(L10n.homeTotal(Bytes.size(traffic.downTotal + traffic.upTotal)))
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+        HStack(spacing: Space.sm) {
+            figure("arrow.down", L10n.homeDownload, Bytes.speed(traffic.down), .blue)
+            figure("arrow.up", L10n.homeUpload, Bytes.speed(traffic.up), .upload)
+            figure("chart.pie", L10n.homeTotal, Bytes.size(traffic.downTotal + traffic.upTotal), .secondary)
         }
-        .frame(maxWidth: Space.contentWidth)
+        .frame(maxWidth: 380)
     }
 
-    private func speed(_ symbol: String, _ label: String, _ value: UInt64, _ color: Color) -> some View {
-        Label {
-            Text(Bytes.speed(value)).font(.title3.weight(.medium).monospacedDigit())
-        } icon: {
+    private func figure(_ symbol: String, _ label: String, _ value: String, _ color: Color) -> some View {
+        HStack(spacing: Space.xs) {
             Image(systemName: symbol).foregroundStyle(color)
+            Text(value).monospacedDigit()
         }
+        .font(.title3.weight(.medium))
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(Bytes.speed(value))
+        .accessibilityValue(value)
     }
 }
 

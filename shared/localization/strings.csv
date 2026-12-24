@@ -60,7 +60,7 @@ mode_title,Mode,运行模式,執行模式,Режим
 home_exit,Current node,当前节点,目前節點,Текущий узел
 home_exit_auto,Automatic,自动选择,自動選擇,Автовыбор
 home_exit_switch,Switch node,切换节点,切換節點,Сменить узел
-home_total,{0} this session,本次总流量 {0},本次總流量 {0},За сеанс: {0}
+home_total,Total traffic,总流量,總流量,Всего
 home_download,Download,下载,下載,Загрузка
 home_upload,Upload,上传,上傳,Отдача
 home_connections,Connections,连接,連線,Соединения

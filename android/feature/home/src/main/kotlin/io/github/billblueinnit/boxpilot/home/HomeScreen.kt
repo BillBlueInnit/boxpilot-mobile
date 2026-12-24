@@ -49,7 +49,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -320,44 +323,44 @@ private fun failureText(detail: String): String = when {
     else -> detail
 }
 
+/** Both speeds and the total of this connection, alike and in one row. */
 @Composable
 private fun TrafficPanel(traffic: Traffic, modifier: Modifier = Modifier) {
     val signals = MaterialTheme.signals
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth()) {
-            Speed(
-                R.drawable.ic_arrow_downward,
-                text(R.string.home_download),
-                traffic.down,
-                signals.download,
-                Modifier.weight(1f),
-            )
-            Speed(
-                R.drawable.ic_arrow_upward,
-                text(R.string.home_upload),
-                traffic.up,
-                signals.upload,
-                Modifier.weight(1f),
+    BoxWithConstraints(modifier.widthIn(max = 380.dp)) {
+        // One size for all three, from the widest text there can be: sized by
+        // what they show, they would grow and shrink every second.
+        val full = MaterialTheme.typography.titleLarge.tabular
+        val room = with(LocalDensity.current) { (maxWidth / 3 - FigureIcon - Space.xs * 2).toPx() }
+        val widest = rememberTextMeasurer().measure("88.8 MB/s", full, maxLines = 1).size.width
+        val style = if (widest > room) full.copy(fontSize = full.fontSize * (room / widest)) else full
+        Row {
+            val each = Modifier.weight(1f)
+            Figure(R.drawable.ic_arrow_downward, text(R.string.home_download), Bytes.speed(traffic.down), signals.download, style, each)
+            Figure(R.drawable.ic_arrow_upward, text(R.string.home_upload), Bytes.speed(traffic.up), signals.upload, style, each)
+            Figure(
+                R.drawable.ic_data_usage,
+                text(R.string.home_total),
+                Bytes.size(traffic.downTotal + traffic.upTotal),
+                MaterialTheme.colorScheme.onSurfaceVariant,
+                style,
+                each,
             )
         }
-        Text(
-            text(R.string.home_total, Bytes.size(traffic.downTotal + traffic.upTotal)),
-            Modifier.padding(top = Space.sm),
-            style = MaterialTheme.typography.bodyMedium.tabular,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
+private val FigureIcon = 20.dp
+
 @Composable
-private fun Speed(icon: Int, label: String, value: ULong, color: Color, modifier: Modifier = Modifier) {
+private fun Figure(icon: Int, label: String, value: String, color: Color, style: TextStyle, modifier: Modifier) {
     Row(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(Space.xs, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), label, Modifier.size(20.dp), tint = color)
-        Text(Bytes.speed(value), style = MaterialTheme.typography.titleLarge.tabular, maxLines = 1)
+        Icon(painterResource(icon), label, Modifier.size(FigureIcon), tint = color)
+        Text(value, style = style, maxLines = 1, softWrap = false)
     }
 }
 
