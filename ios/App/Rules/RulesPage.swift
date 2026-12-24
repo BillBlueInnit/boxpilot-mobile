@@ -105,11 +105,12 @@ private struct RulesContent: View {
                 title: L10n.rulesSets,
                 detail: L10n.rulesSetsSummary(routing.ruleSetsEnabled, routing.ruleSetCount),
                 symbol: "square.grid.2x2"
-            ) { open(.ruleSets) }
-            LinkRow(title: L10n.rulesText, detail: L10n.countRules(Int(routing.textRuleCount)), symbol: "doc.text") { open(.textRules) }
+            ) { open(.ruleSets) }.marked(when: .ruleSets)
+            LinkRow(title: L10n.rulesText, detail: L10n.countRules(Int(routing.textRuleCount)), symbol: "doc.text") { open(.textRules) }.marked(when: .textRules)
             LinkRow(title: L10n.rulesPools, detail: routing.pools.map(\.name).joined(separator: " · "), symbol: "externaldrive") {
                 open(.pools)
             }
+            .marked(when: .pools)
         }
     }
 }

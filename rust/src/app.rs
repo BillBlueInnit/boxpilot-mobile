@@ -758,7 +758,12 @@ impl BoxPilot {
     // ------------------------------------------------------------- settings
 
     pub fn settings(&self) -> EngineSettings {
-        settings::read(&self.shared.engine)
+        let mut settings = settings::read(&self.shared.engine);
+        if self.shared.host.platform == Platform::Ios {
+            // The overlay lowers it for the tunnel; show what is really used.
+            settings.tun_mtu = settings.tun_mtu.min(crate::overlay::IOS_MAX_MTU);
+        }
+        settings
     }
 
     pub fn update_settings(&self, patch: SettingsPatch) -> Result<()> {

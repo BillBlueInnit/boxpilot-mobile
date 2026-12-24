@@ -54,6 +54,7 @@ final class EngineTests: XCTestCase {
         let capabilities = engine.capabilities()
         XCTAssertFalse(capabilities.matchApps)
         XCTAssertFalse(capabilities.backgroundEngine)
+        XCTAssertLessThanOrEqual(engine.settings().tunMtu, 4064, "shows more than the tunnel uses")
     }
 
     func testARuleKeepsItsExitAcrossBaseSchemes() throws {

@@ -48,6 +48,7 @@ struct GroupList: View {
                 }
             }
         }
+        .onPage()
         .overlay {
             if own.isEmpty, sources.isEmpty {
                 ContentUnavailableView(L10n.groupsEmptyTitle, systemImage: "square.stack.3d.up", description: Text(L10n.groupsEmptyBody))
@@ -80,6 +81,7 @@ struct GroupList: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .marked(when: .group(tag: group.tag))
     }
 }
 

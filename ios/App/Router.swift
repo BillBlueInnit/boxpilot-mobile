@@ -55,6 +55,27 @@ final class Router {
 extension EnvironmentValues {
     /// Opens a page from wherever this view stands.
     @Entry var open: @MainActor (Route) -> Void = { _ in }
+
+    /// What stands beside this list, on a screen wide enough for both.
+    @Entry var shownBeside: Route?
+    @Entry var hasRoomBeside = false
+}
+
+extension View {
+    /// Marks the row whose page is open beside the list.
+    func marked(when route: Route) -> some View { modifier(MarkedRow(route: route)) }
+}
+
+private struct MarkedRow: ViewModifier {
+    let route: Route
+    @Environment(\.shownBeside) private var shown
+    @Environment(\.accent) private var accent
+
+    func body(content: Content) -> some View {
+        content
+            .listRowBackground(shown == route ? accent.opacity(0.16) : nil)
+            .accessibilityAddTraits(shown == route ? .isSelected : [])
+    }
 }
 
 /// A tab: its first page, and what that opens. Over it on a phone, beside it
@@ -91,7 +112,10 @@ struct TabPage<Root: View>: View {
     }
 
     private var list: some View {
-        root().environment(\.open) { router.open($0, fromList: true) }
+        root()
+            .environment(\.open) { router.open($0, fromList: true) }
+            .environment(\.shownBeside, router.isWide ? router.path.first : nil)
+            .environment(\.hasRoomBeside, router.isWide)
     }
 
     private func page(_ route: Route) -> some View {

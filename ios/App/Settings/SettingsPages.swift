@@ -19,19 +19,19 @@ struct SettingsPage: View {
                     if !engine.capabilities.backgroundEngine { Text(L10n.iosBackground) }
                 }
                 Section(L10n.setGroupNetwork) {
-                    LinkRow(title: L10n.setNetwork, detail: network(settings), symbol: "network") { open(.network) }
-                    LinkRow(title: L10n.setTests, detail: Times.interval(settings.testIntervalMin), symbol: "speedometer") { open(.tests) }
-                    LinkRow(title: L10n.setSourcesPage, symbol: "icloud.and.arrow.down") { open(.sources) }
+                    LinkRow(title: L10n.setNetwork, detail: network(settings), symbol: "network") { open(.network) }.marked(when: .network)
+                    LinkRow(title: L10n.setTests, detail: Times.interval(settings.testIntervalMin), symbol: "speedometer") { open(.tests) }.marked(when: .tests)
+                    LinkRow(title: L10n.setSourcesPage, symbol: "icloud.and.arrow.down") { open(.sources) }.marked(when: .sources)
                 }
             }
             Section {
-                LinkRow(title: L10n.setAppearance, detail: theme.label, symbol: "paintpalette") { open(.appearance) }
+                LinkRow(title: L10n.setAppearance, detail: theme.label, symbol: "paintpalette") { open(.appearance) }.marked(when: .appearance)
                 LinkRow(
                     title: L10n.setData,
                     detail: [L10n.setBackup, L10n.setRestore, L10n.actionReset].joined(separator: " · "),
                     symbol: "externaldrive"
-                ) { open(.data) }
-                LinkRow(title: L10n.setAbout, symbol: "info.circle") { open(.about) }
+                ) { open(.data) }.marked(when: .data)
+                LinkRow(title: L10n.setAbout, symbol: "info.circle") { open(.about) }.marked(when: .about)
             }
         }
         .navigationTitle(L10n.navSettings)

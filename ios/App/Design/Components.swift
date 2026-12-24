@@ -158,23 +158,25 @@ struct NodeRow: View {
     let metric: NodeMetric?
     let selected: Bool
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
+        // Large text needs a second line more than the list needs to be short.
+        let lines = textSize.isAccessibilitySize ? 3 : 1
         HStack(spacing: Space.md) {
             RegionBadge(code: node.region?.code)
             VStack(alignment: .leading, spacing: 2) {
-                Text(node.title).fontWeight(selected ? .semibold : .regular).lineLimit(1)
-                Text(node.summary(metric)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                Text(node.title).fontWeight(selected ? .semibold : .regular).lineLimit(lines)
+                Text(node.summary(metric)).font(.subheadline).foregroundStyle(.secondary).lineLimit(lines)
             }
             Spacer(minLength: Space.sm)
             VStack(alignment: .trailing, spacing: 2) {
                 LatencyLabel(latency: metric?.speedTesting == true ? .testing : metric?.shownLatency ?? .unknown)
                 mark
             }
-            Image(systemName: "checkmark")
-                .foregroundStyle(.tint)
-                .fontWeight(.semibold)
-                .opacity(selected ? 1 : 0)
-                .accessibilityHidden(true)
+            if selected {
+                Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold).accessibilityHidden(true)
+            }
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -257,10 +259,8 @@ private struct Messages: ViewModifier {
 extension View {
     func showsMessages() -> some View { modifier(Messages()) }
 
-    /// Lists stay readable on an iPad.
-    func readableWidth() -> some View {
-        frame(maxWidth: Space.contentWidth).frame(maxWidth: .infinity)
-    }
+    /// For a list that can be empty: without rows it would turn white.
+    func onPage() -> some View { scrollContentBackground(.hidden).background(Color.page) }
 }
 
 extension Binding {

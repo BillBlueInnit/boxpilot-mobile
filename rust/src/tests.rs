@@ -67,13 +67,20 @@ struct Fixture {
 }
 
 fn open_at(root: &std::path::Path) -> (Arc<BoxPilot>, Arc<FakeVpn>, Arc<Recorder>) {
+    open_on(Platform::Android, root)
+}
+
+fn open_on(
+    platform: Platform,
+    root: &std::path::Path,
+) -> (Arc<BoxPilot>, Arc<FakeVpn>, Arc<Recorder>) {
     let vpn = Arc::new(FakeVpn::default());
     let listener = Arc::new(Recorder::default());
     let app = BoxPilot::open(
         OpenOptions {
             data_dir: root.to_string_lossy().into_owned(),
             core_version: "1.14.4".into(),
-            platform: Platform::Android,
+            platform,
         },
         vpn.clone(),
         listener.clone(),
@@ -1092,4 +1099,18 @@ fn text_rules_can_be_grouped() {
     f.app.remove_text_rule_group(id).unwrap();
     assert!(f.app.text_rule_groups().is_empty());
     assert_eq!(find("a.test").group, None);
+}
+
+#[test]
+fn an_iphone_shows_the_packet_size_it_uses() {
+    let root = tempfile::tempdir().unwrap();
+    let (app, ..) = open_on(Platform::Ios, root.path());
+    assert_eq!(app.settings().tun_mtu, 4064, "the default is larger");
+    app.update_settings(SettingsPatch {
+        tun_mtu: Some(1500),
+        ..SettingsPatch::default()
+    })
+    .unwrap();
+    assert_eq!(app.settings().tun_mtu, 1500);
+    app.shutdown();
 }

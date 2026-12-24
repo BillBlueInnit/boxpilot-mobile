@@ -27,6 +27,7 @@ struct TextRulesPage: View {
                 }
             }
         }
+        .onPage()
         .overlay {
             if rules?.isEmpty == true, groups.isEmpty {
                 ContentUnavailableView {

@@ -18,7 +18,7 @@ use crate::host::Platform;
 use crate::state::Fallback;
 
 /// Above 4064 bytes utun throughput collapses inside a network extension.
-const IOS_MAX_MTU: u64 = 4064;
+pub(crate) const IOS_MAX_MTU: u32 = 4064;
 
 /// A selector in front of one rule's exit that a failure can switch.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,7 +129,11 @@ fn use_own_network_stack(config: &mut Value) {
 
 fn limit_mtu(config: &mut Value) {
     for inbound in config["inbounds"].as_array_mut().into_iter().flatten() {
-        if inbound["type"] == "tun" && inbound["mtu"].as_u64().is_some_and(|m| m > IOS_MAX_MTU) {
+        if inbound["type"] == "tun"
+            && inbound["mtu"]
+                .as_u64()
+                .is_some_and(|m| m > IOS_MAX_MTU.into())
+        {
             inbound["mtu"] = json!(IOS_MAX_MTU);
         }
     }

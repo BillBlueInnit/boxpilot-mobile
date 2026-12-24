@@ -10,6 +10,7 @@ struct SubscriptionList: View {
             ForEach(engine.subscriptions ?? [], id: \.id) { SubscriptionRow(item: $0) }
                 .onMove(perform: move)
         }
+        .onPage()
         .overlay {
             if engine.subscriptions?.isEmpty == true {
                 ContentUnavailableView {

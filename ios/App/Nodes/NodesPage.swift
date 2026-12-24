@@ -116,6 +116,7 @@ private struct NodeList: View {
 
     @Environment(EngineClient.self) private var engine
     @Environment(\.open) private var open
+    @Environment(\.hasRoomBeside) private var hasRoomBeside
     @State private var filtering = false
 
     /// Everything the order depends on. Rows that jump while numbers arrive
@@ -240,6 +241,7 @@ private struct NodeList: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selection?.contains(node.key) == true ? .isSelected : [])
+        .marked(when: .node(key: node.key))
         .swipeActions(edge: .trailing) {
             Button(L10n.errorDetails, systemImage: "info.circle") { open(.node(key: node.key)) }
             Button(
@@ -268,6 +270,7 @@ private struct NodeList: View {
             open(.node(key: node.key))
         } else {
             engine.run { try $0.selectNode(key: node.key) }
+            if hasRoomBeside { open(.node(key: node.key)) }
         }
     }
 }

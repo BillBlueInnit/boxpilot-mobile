@@ -30,6 +30,7 @@ final class ScreensTests: AppTestCase {
         // A node is read out after its region.
         let node = app.buttons.matching(NSPredicate(format: "label CONTAINS 'US West 01'")).firstMatch
         XCTAssertTrue(node.waitForExistence(timeout: 20), "the subscription did not load")
+        node.tap()
         picture("nodes")
         app.buttons["Groups"].tap()
         picture("groups")

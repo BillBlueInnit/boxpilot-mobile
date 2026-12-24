@@ -50,6 +50,7 @@ struct ConnectionsPage: View {
                 }
             }
         }
+        .onPage()
         .overlay {
             if !isConnected {
                 ContentUnavailableView(L10n.connNotConnected, systemImage: "arrow.up.arrow.down")
