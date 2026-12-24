@@ -189,17 +189,21 @@ private fun busyRotation(): Float {
     return angle
 }
 
-/** BoxPilot's paper plane, the same outline as the app icon. */
+/**
+ * BoxPilot's paper plane, the same outline as the app icon. Most of it lies up
+ * and right of the middle of its bounds, so it is drawn that much further down
+ * and left to look centred; it may leave its bounds by 8 % there.
+ */
 @Composable
 fun Plane(color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier.drawBehind {
-            // Corners of the glyph in the icon's own unit square, recentred.
-            val points = listOf(0f to 0.483f, 1f to 0f, 0.633f to 1f, 0.433f to 0.603f)
+            // Corners in units of the plane's width, from its visual centre.
+            val points = listOf(-0.58f to 0.053f, 0.42f to -0.413f, 0.053f to 0.553f, -0.147f to 0.17f)
             val path = Path()
             points.forEachIndexed { index, (x, y) ->
-                val px = x * size.width
-                val py = y * size.height * 0.967f + size.height * 0.0165f
+                val px = center.x + x * size.width
+                val py = center.y + y * size.width
                 if (index == 0) path.moveTo(px, py) else path.lineTo(px, py)
             }
             path.close()

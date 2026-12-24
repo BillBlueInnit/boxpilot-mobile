@@ -19,6 +19,9 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANE = [(0.20, 0.50), (0.80, 0.22), (0.58, 0.80), (0.46, 0.57)]
+# Between its centre of mass and the centre of the circle through its tips. The
+# middle of its bounds looks off centre, most of all in a round icon.
+VISUAL_CENTRE = (0.548, 0.468)
 C0, C1 = (0x3B, 0x82, 0xF6), (0x8B, 0x5C, 0xF6)
 
 
@@ -34,11 +37,11 @@ def in_polygon(x, y, pts):
     return inside
 
 
-def plane_at(scale):
+def plane_at(scale, centre=None):
     """The plane scaled about its own centre, centred on the canvas."""
     xs = [p[0] for p in PLANE]
     ys = [p[1] for p in PLANE]
-    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    cx, cy = centre or ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
     return [(0.5 + (x - cx) * scale, 0.5 + (y - cy) * scale) for x, y in PLANE]
 
 
@@ -97,14 +100,14 @@ def write(rel, content):
 
 
 def main():
-    # iOS shows the whole square; the glyph fills more of it than on Android.
+    # iOS shows the whole square; the plane spans 37 % of its width.
     icons = "ios/App/Assets.xcassets/AppIcon.appiconset"
     plane = plane_at(0.62)
     write(f"{icons}/icon.png", render_png(1024, plane, "gradient", "white"))
     write(f"{icons}/icon-dark.png", render_png(1024, plane, None, "gradient"))
     write(f"{icons}/icon-tinted.png", render_png(1024, plane, None, "gray"))
-    # As large in the visible area as on an Android launcher (48 of 72 dp).
-    write("shared/store/play-icon-512.png", render_png(512, plane_at(0.46 * 108 / 72), "gradient", "white"))
+    # The same as an Android launcher shows: the plane spans 44 % of the width.
+    write("shared/store/play-icon-512.png", render_png(512, plane_at(0.44 / 0.6, VISUAL_CENTRE), "gradient", "white"))
 
 
 if __name__ == "__main__":

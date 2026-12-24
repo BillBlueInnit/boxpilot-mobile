@@ -1,6 +1,21 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient
-        android:angle="315"
-        android:endColor="#8B5CF6"
-        android:startColor="#3B82F6" />
-</shape>
+<!-- The gradient spans the 72 dp a launcher shows, not the 108 dp canvas: its
+     ends would be cut off otherwise. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#8B5CF6"
+                android:endX="90"
+                android:endY="90"
+                android:startColor="#3B82F6"
+                android:startX="18"
+                android:startY="18"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+</vector>
