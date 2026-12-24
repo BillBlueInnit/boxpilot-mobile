@@ -47,6 +47,9 @@ case "$target" in
     rm -rf "$headers" && mkdir -p "$headers"
     cp "$root/ios/Generated/"*.h "$headers/"
     cat "$root/ios/Generated/"*.modulemap > "$headers/module.modulemap"
+    # As in ios/project.yml. Without it, C code inside crates is built for the
+    # newest iOS only.
+    export IPHONEOS_DEPLOYMENT_TARGET=17.0
     libs=()
     for t in ${TARGETS:-aarch64-apple-ios aarch64-apple-ios-sim}; do
       cargo build --lib --profile "$profile" --target "$t"

@@ -62,8 +62,8 @@ struct LogsPage: View {
         .task(id: Request(level: level, query: query, revision: engine.logRevision)) {
             // A busy core logs hundreds of lines a second; three reads are enough.
             if lines != nil { try? await Task.sleep(for: .milliseconds(300)) }
-            let (level, query) = (self.level, self.query)
-            if let new = try? await engine.call({ $0.logs(level: level, search: query, limit: Self.shown) }), !Task.isCancelled {
+            let (level, query, limit) = (self.level, self.query, Self.shown)
+            if let new = try? await engine.call({ $0.logs(level: level, search: query, limit: limit) }), !Task.isCancelled {
                 lines = new
             }
         }

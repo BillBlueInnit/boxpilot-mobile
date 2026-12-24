@@ -40,10 +40,8 @@ struct RuleEditor: View {
         let value = draft.wrappedValue
         if value.exit.canFail, !value.isTextRule {
             Section {
-                Picker(selection: draft.onFailure) {
+                PickerRow(title: L10n.ruleFailure, detail: value.onFailure.detail, selection: draft.onFailure) {
                     ForEach(FailurePolicy.allCases, id: \.self) { Text($0.label).tag($0) }
-                } label: {
-                    RowText(title: L10n.ruleFailure, detail: value.onFailure.detail)
                 }
             }
         }
@@ -164,11 +162,15 @@ private struct ConditionSections: View {
             ($0 != .app || engine.capabilities.matchApps) && (!$0.isTextOnly || draft.conditions.count == 1)
         }
         HStack {
-            Picker(selection: kind) {
+            Picker(L10n.ruleMatch, selection: kind) {
                 ForEach(kinds, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) }
-            } label: {
-                RowSymbol(current.symbol)
             }
+            // The section already says what this is; a screen reader still needs it.
+            .labelsHidden()
+            .accessibilityLabel(L10n.ruleMatch)
+            .accessibilityValue(current.label)
+            .accessibilityIdentifier("condition-\(index)")
+            Spacer()
             if draft.conditions.count > 1 {
                 Button(L10n.ruleConditionRemove, systemImage: "minus.circle.fill", role: .destructive) {
                     draft.conditions.remove(at: index)
@@ -283,10 +285,8 @@ private struct ExitSections: View {
     }
 
     private func strategyPicker(_ strategy: Strategy, _ set: @escaping (Strategy) -> Void) -> some View {
-        Picker(selection: Binding(strategy, set: set)) {
+        PickerRow(title: L10n.strategyTitle, detail: strategy.detail, selection: Binding(strategy, set: set)) {
             ForEach(Strategy.allCases, id: \.self) { Text($0.label).tag($0) }
-        } label: {
-            RowText(title: L10n.strategyTitle, detail: strategy.detail)
         }
     }
 

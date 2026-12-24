@@ -1,9 +1,17 @@
 import XCTest
 
-/// Walks through the real app. The simulator has no packet tunnel, so nothing
+/// What every UI test needs. The simulator has no packet tunnel, so nothing
 /// here connects.
-final class JourneyTests: XCTestCase {
-    private var app: XCUIApplication!
+class AppTestCase: XCTestCase {
+    /// The tabs by their symbol, which is the same in every language.
+    enum Tab: String, CaseIterable {
+        case home = "house"
+        case nodes = "globe.asia.australia"
+        case rules = "point.topleft.down.to.point.bottomright.curvepath"
+        case settings = "gearshape"
+    }
+
+    var app: XCUIApplication!
 
     override func setUp() {
         continueAfterFailure = false
@@ -12,39 +20,54 @@ final class JourneyTests: XCTestCase {
         app.launch()
     }
 
-    private func tab(_ name: String) {
-        let button = app.buttons[name].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "no tab \(name)")
-        button.tap()
+    func select(_ tab: Tab) {
+        let named = app.buttons[tab.rawValue].firstMatch
+        if named.waitForExistence(timeout: 20) { return named.tap() }
+        // An iPad may leave the symbols out; the order is the same.
+        let placed = app.tabBars.buttons.element(boundBy: Tab.allCases.firstIndex(of: tab)!)
+        XCTAssertTrue(placed.exists, "no tab \(tab)")
+        placed.tap()
     }
 
-    private func open(_ name: String) {
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no row \(name)")
-        for _ in 0 ..< 4 where !row.isHittable { app.swipeUp() }
+    func row(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
+
+    /// Lists only hold the rows on screen, so a row further down has to be
+    /// scrolled to before it exists.
+    func open(_ name: String) {
+        let row = row(name)
+        _ = row.waitForExistence(timeout: 3)
+        for _ in 0 ..< 6 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.exists, "no row \(name)")
         row.tap()
     }
 
-    private func back() {
+    func back() {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
+}
 
+/// Walks through the real app.
+final class JourneyTests: AppTestCase {
     func testEveryPageOpens() throws {
-        tab("Settings")
+        // One run should name every page that has a problem.
+        continueAfterFailure = true
+        select(.settings)
         for page in ["Network and DNS", "Node testing", "Subscriptions and rule sources", "Appearance", "Data", "About"] {
             open(page)
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), page)
             try audit()
             back()
         }
-        tab("Rules")
+        select(.rules)
         for page in ["Rule sets", "Text rules", "Node pools"] {
             open(page)
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), page)
             try audit()
             back()
         }
-        tab("Home")
+        select(.home)
         for page in ["Connections", "Logs", "Diagnostics"] {
             open(page)
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), page)
@@ -52,10 +75,15 @@ final class JourneyTests: XCTestCase {
         }
     }
 
-    func testARuleIsAddedAndDeleted() {
-        tab("Rules")
+    func testARuleIsAddedAndDeleted() throws {
+        select(.rules)
         open("Add rule")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Service'")).firstMatch.tap()
+        let kind = app.buttons["condition-0"]
+        XCTAssertTrue(kind.waitForExistence(timeout: 5))
+        // The menu shows a symbol; a screen reader has to hear the kind.
+        XCTAssertEqual(kind.value as? String, "Service")
+        try audit()
+        kind.tap()
         app.buttons["Domain suffix"].tap()
         let field = app.textFields["Domain suffix"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -66,7 +94,7 @@ final class JourneyTests: XCTestCase {
         open("office.example")
         open("Delete")
         app.alerts.buttons["Delete"].tap()
-        XCTAssertTrue(app.buttons["office.example"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row("office.example").waitForNonExistence(timeout: 5))
     }
 
     /// Names, sizes and contrast, as far as the system can judge them.

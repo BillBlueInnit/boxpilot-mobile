@@ -202,23 +202,48 @@ jobs:
         run: bash scripts/build-rust.sh ios
       - name: Generate the Xcode project
         run: bash scripts/generate-ios.sh
-      - name: Boot a simulator
+      - name: Boot a phone and a tablet
         run: |
-          udid=$(xcrun simctl list devices available -j | python3 -c '
+          pick() {
+            xcrun simctl list devices available -j | python3 -c '
           import json, sys
           runtimes = json.load(sys.stdin)["devices"]
-          phones = [d for name in sorted(runtimes, reverse=True) if "iOS" in name for d in runtimes[name] if d["name"].startswith("iPhone")]
-          print(phones[0]["udid"])')
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
-          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+          found = [d for name in sorted(runtimes, reverse=True) if "iOS" in name for d in runtimes[name] if d["name"].startswith(sys.argv[1])]
+          print(found[0]["udid"])' "$1"
+          }
+          for kind in iPhone iPad; do
+            udid=$(pick "$kind")
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+            echo "$kind=$udid" >> "$GITHUB_ENV"
+          done
+      - name: A subscription for the pictures
+        run: |
+          mkdir -p "$RUNNER_TEMP/subscription"
+          for name in "US%20West%2001" "JP%20Tokyo%2002" "%E9%A6%99%E6%B8%AF%2003" "DE%20Frankfurt%2004"; do
+            echo "ss://YWVzLTEyOC1nY206cGFzcw@192.0.2.$((++i)):8388#$name"
+          done > "$RUNNER_TEMP/subscription/nodes.txt"
+          nohup python3 -m http.server 18080 --bind 127.0.0.1 --directory "$RUNNER_TEMP/subscription" > /dev/null 2>&1 &
       - name: Unit and UI tests
         working-directory: ios
+        env:
+          TEST_RUNNER_BOXPILOT_SUBSCRIPTION: http://127.0.0.1:18080/nodes.txt
         run: |
           set -o pipefail
-          xcodebuild test -project BoxPilot.xcodeproj -scheme BoxPilot \
-            -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath build/Tests.xcresult \
-            CODE_SIGNING_ALLOWED=NO | tee xcodebuild-test.log | xcbeautify
+          common=(-project BoxPilot.xcodeproj -scheme BoxPilot -derivedDataPath build CODE_SIGNING_ALLOWED=NO)
+          xcodebuild build-for-testing "${common[@]}" -destination "id=$iPhone" | tee xcodebuild-build.log | xcbeautify
+          xcodebuild test-without-building "${common[@]}" -destination "id=$iPhone" \
+            -resultBundlePath build/iPhone.xcresult | tee xcodebuild-iphone.log | xcbeautify
+          xcodebuild test-without-building "${common[@]}" -destination "id=$iPad" \
+            -only-testing:BoxPilotUITests/ScreensTests \
+            -resultBundlePath build/iPad.xcresult | tee xcodebuild-ipad.log | xcbeautify
+      - name: Collect the pictures
+        if: always()
+        working-directory: ios/build
+        run: |
+          for kind in iPhone iPad; do
+            [ ! -d "$kind.xcresult" ] || xcrun xcresulttool export attachments --path "$kind.xcresult" --output-path "pictures/$kind"
+          done
       - name: Unsigned IPA
         working-directory: ios
         run: |
@@ -236,12 +261,13 @@ jobs:
           name: ios
           path: dist/*.ipa
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
-          name: ios-logs
+          name: ios-pictures-and-logs
+          retention-days: 14
           path: |
             ios/xcodebuild-*.log
-            ios/build/Tests.xcresult
+            ios/build/pictures
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

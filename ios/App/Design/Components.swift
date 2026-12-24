@@ -111,6 +111,22 @@ struct RowSymbol: View {
     }
 }
 
+/// A choice from a menu with its explanation below. As part of the label the
+/// explanation would push the value onto a line of its own.
+struct PickerRow<Value: Hashable, Options: View>: View {
+    let title: String
+    let detail: String?
+    let selection: Binding<Value>
+    @ViewBuilder let options: () -> Options
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Picker(title, selection: selection, content: options)
+            if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+        }
+    }
+}
+
 /// One of several exclusive options, or one of many with a check mark.
 struct ChoiceRow: View {
     let title: String

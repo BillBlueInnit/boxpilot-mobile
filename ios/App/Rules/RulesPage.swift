@@ -50,21 +50,17 @@ private struct RulesContent: View {
 
     private var base: some View {
         Section {
-            Picker(selection: Binding(routing.profile) { new in
+            PickerRow(title: L10n.rulesBase, detail: routing.profile?.detail, selection: Binding(routing.profile) { new in
                 if let new { engine.run { try $0.applyProfile(profile: new) } }
             }) {
                 if routing.profile == nil { Text(L10n.rulesBaseCustom).tag(Profile?.none) }
                 ForEach(Profile.allCases, id: \.self) { Text($0.label).tag(Profile?.some($0)) }
-            } label: {
-                RowText(title: L10n.rulesBase, detail: routing.profile?.detail)
             }
-            Picker(selection: Binding(routing.defaultDirect) { new in
+            PickerRow(title: L10n.rulesDefaultExit, detail: L10n.rulesDefaultExitDesc, selection: Binding(routing.defaultDirect) { new in
                 engine.run { $0.setBaseRouting(bypassChina: nil, blockAds: nil, defaultDirect: new) }
             }) {
                 Text(L10n.rulesDefaultProxy).tag(false)
                 Text(L10n.rulesDefaultDirect).tag(true)
-            } label: {
-                RowText(title: L10n.rulesDefaultExit, detail: L10n.rulesDefaultExitDesc)
             }
         } footer: {
             Text(L10n.rulesBaseKeep)

@@ -152,12 +152,10 @@ struct GroupPage: View {
         let chosen = Binding(group.strategy) { new in
             engine.run { try $0.setGroupStrategy(key: group.key, strategy: new, region: group.region) }
         }
-        Picker(selection: chosen) {
+        PickerRow(title: L10n.strategyTitle, detail: group.strategy?.detail ?? L10n.groupManualDesc, selection: chosen) {
             // The main automatic selection is automatic by name.
             if group.kind != .auto { Text(L10n.groupManual).tag(Strategy?.none) }
             ForEach(Strategy.allCases, id: \.self) { Text($0.label).tag(Strategy?.some($0)) }
-        } label: {
-            RowText(title: L10n.strategyTitle, detail: group.strategy?.detail ?? L10n.groupManualDesc)
         }
         if let strategy = group.strategy {
             // A region without nodes right now stays, or it could not be undone.
