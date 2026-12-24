@@ -41,18 +41,11 @@ import io.github.billblueinnit.boxpilot.ffi.SettingsPatch
 import io.github.billblueinnit.boxpilot.ffi.TunStack
 import io.github.billblueinnit.boxpilot.vpn.PerApp
 
-data class SettingsNavigation(
-    val perApp: () -> Unit,
-    val network: () -> Unit,
-    val tests: () -> Unit,
-    val sources: () -> Unit,
-    val appearance: () -> Unit,
-    val data: () -> Unit,
-    val about: () -> Unit,
-)
+/** What the settings list opens. */
+enum class SettingsDestination { PER_APP, NETWORK, TESTS, SOURCES, APPEARANCE, DATA, ABOUT }
 
 @Composable
-fun SettingsScreen(navigation: SettingsNavigation, modifier: Modifier = Modifier) {
+fun SettingsScreen(shown: SettingsDestination?, open: (SettingsDestination) -> Unit, modifier: Modifier = Modifier) {
     val engine = LocalEngine.current
     val context = LocalContext.current
     val actions = rememberActions()
@@ -93,7 +86,7 @@ fun SettingsScreen(navigation: SettingsNavigation, modifier: Modifier = Modifier
                     row {
                         LinkRow(
                             text(R.string.set_per_app),
-                            navigation.perApp,
+                            { open(SettingsDestination.PER_APP) },
                             shape = it,
                             supporting = when (perApp.mode) {
                                 PerApp.Mode.ALL -> text(R.string.set_per_app_all)
@@ -105,6 +98,7 @@ fun SettingsScreen(navigation: SettingsNavigation, modifier: Modifier = Modifier
                                 " · " + plural(R.plurals.set_per_app_count, perApp.packages.size)
                             },
                             icon = R.drawable.ic_apps,
+                            selected = shown == SettingsDestination.PER_APP,
                         )
                     }
                 }
@@ -114,7 +108,7 @@ fun SettingsScreen(navigation: SettingsNavigation, modifier: Modifier = Modifier
                     row {
                         LinkRow(
                             text(R.string.set_network),
-                            navigation.network,
+                            { open(SettingsDestination.NETWORK) },
                             shape = it,
                             supporting = listOfNotNull(
                                 current.dnsRemote.substringAfter("://").substringBefore('/'),
@@ -122,23 +116,26 @@ fun SettingsScreen(navigation: SettingsNavigation, modifier: Modifier = Modifier
                                 "FakeIP".takeIf { current.fakeIp },
                             ).joinToString(" · "),
                             icon = R.drawable.ic_dns,
+                            selected = shown == SettingsDestination.NETWORK,
                         )
                     }
                     row {
                         LinkRow(
                             text(R.string.set_tests),
-                            navigation.tests,
+                            { open(SettingsDestination.TESTS) },
                             shape = it,
                             supporting = intervalText(current.testIntervalMin.toInt()),
                             icon = R.drawable.ic_speed,
+                            selected = shown == SettingsDestination.TESTS,
                         )
                     }
                     row {
                         LinkRow(
                             text(R.string.set_sources_page),
-                            navigation.sources,
+                            { open(SettingsDestination.SOURCES) },
                             shape = it,
                             icon = R.drawable.ic_cloud_download,
+                            selected = shown == SettingsDestination.SOURCES,
                         )
                     }
                 }
@@ -148,7 +145,7 @@ fun SettingsScreen(navigation: SettingsNavigation, modifier: Modifier = Modifier
                     row {
                         LinkRow(
                             text(R.string.set_appearance),
-                            navigation.appearance,
+                            { open(SettingsDestination.APPEARANCE) },
                             shape = it,
                             supporting = listOf(
                                 text(
@@ -161,20 +158,28 @@ fun SettingsScreen(navigation: SettingsNavigation, modifier: Modifier = Modifier
                                 languages.firstOrNull { it.first == currentLanguage() }?.second,
                             ).filterNotNull().joinToString(" · "),
                             icon = R.drawable.ic_palette,
+                            selected = shown == SettingsDestination.APPEARANCE,
                         )
                     }
                     row {
                         LinkRow(
                             text(R.string.set_data),
-                            navigation.data,
+                            { open(SettingsDestination.DATA) },
                             shape = it,
                             supporting = listOf(R.string.set_backup, R.string.set_restore, R.string.action_reset)
                                 .map { text(it) }.joinToString(" · "),
                             icon = R.drawable.ic_settings_backup_restore,
+                            selected = shown == SettingsDestination.DATA,
                         )
                     }
                     row {
-                        LinkRow(text(R.string.set_about), navigation.about, shape = it, icon = R.drawable.ic_info)
+                        LinkRow(
+                            text(R.string.set_about),
+                            { open(SettingsDestination.ABOUT) },
+                            shape = it,
+                            icon = R.drawable.ic_info,
+                            selected = shown == SettingsDestination.ABOUT,
+                        )
                     }
                 }
             }

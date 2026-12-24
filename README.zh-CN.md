@@ -15,8 +15,8 @@
 从 [Releases](https://github.com/BillBlueInnit/boxpilot-mobile/releases) 下载：
 
 - **Android**：大多数手机选择 `BoxPilot-<版本>-android-arm64-v8a.apk`。
-- **iOS**：`BoxPilot-<版本>-ios-unsigned.ipa` 需要用付费开发者账号签名，因为 VPN 要求
-  *Network Extensions* 权限。
+- **iOS**：暂不提供下载，可[自行构建](docs/building.md#ios)。VPN 要求 *Network Extensions* 权限，需要付费开发者账号。
+  尚未在真机上测试。
 
 打开后点**添加**，粘贴服务商提供的订阅链接，再点**连接**。
 

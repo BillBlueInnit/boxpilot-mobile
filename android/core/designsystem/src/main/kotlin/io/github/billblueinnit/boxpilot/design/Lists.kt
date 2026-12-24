@@ -281,12 +281,15 @@ fun LinkRow(
     value: String? = null,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
+    /** Its page stands beside the list right now. */
+    selected: Boolean = false,
 ) = ListRow(
     title = title,
     modifier = modifier,
     shape = shape,
     supporting = supporting,
     titleLines = 2,
+    selected = selected,
     enabled = enabled,
     onClick = onClick,
     leading = icon?.let { { RowIcon(it) } },

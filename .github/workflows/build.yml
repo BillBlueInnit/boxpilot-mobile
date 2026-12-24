@@ -1,6 +1,6 @@
-# Checks the shared code and builds and tests the Android app. The iOS app joins
-# in for a release (a tag v<version>, which also publishes both) and when the
-# workflow is started by hand: Macs are scarce and the job takes about an hour.
+# Checks the shared code and builds and tests the Android app. A tag v<version>
+# also publishes it. The iOS app is only built when the workflow is started by
+# hand: Macs are scarce and the job takes about an hour.
 name: Build
 
 on:
@@ -174,7 +174,7 @@ jobs:
 
   ios:
     name: iOS build and tests
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch'
     needs: check
     runs-on: macos-26
     timeout-minutes: 90
@@ -274,23 +274,21 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, android-ui, ios]
+    needs: [android, android-ui]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       # Fails without the release keystore: there is no artifact "android" then.
       - uses: actions/download-artifact@v8
         with:
           name: android
           path: dist
-      - uses: actions/download-artifact@v8
-        with:
-          name: ios
-          path: dist
       - name: Checksums
         run: cd dist && sha256sum * > SHA256SUMS.txt
       - uses: softprops/action-gh-release@v3
         with:
+          name: BoxPilot ${{ github.ref_name }}
+          body_path: docs/releases/${{ github.ref_name }}.md
           files: dist/*
-          generate_release_notes: true

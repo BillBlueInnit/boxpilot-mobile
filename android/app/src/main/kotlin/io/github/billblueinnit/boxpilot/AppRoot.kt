@@ -75,7 +75,7 @@ import io.github.billblueinnit.boxpilot.rules.RouteTestScreen
 import io.github.billblueinnit.boxpilot.rules.RuleEditorScreen
 import io.github.billblueinnit.boxpilot.rules.RuleSetEditScreen
 import io.github.billblueinnit.boxpilot.rules.RuleSetsScreen
-import io.github.billblueinnit.boxpilot.rules.RulesNavigation
+import io.github.billblueinnit.boxpilot.rules.RulesDestination
 import io.github.billblueinnit.boxpilot.rules.RulesScreen
 import io.github.billblueinnit.boxpilot.rules.ServiceLibraryScreen
 import io.github.billblueinnit.boxpilot.rules.SourceEditorScreen
@@ -87,7 +87,7 @@ import io.github.billblueinnit.boxpilot.settings.DataScreen
 import io.github.billblueinnit.boxpilot.settings.LicensesScreen
 import io.github.billblueinnit.boxpilot.settings.NetworkSettingsScreen
 import io.github.billblueinnit.boxpilot.settings.PerAppScreen
-import io.github.billblueinnit.boxpilot.settings.SettingsNavigation
+import io.github.billblueinnit.boxpilot.settings.SettingsDestination
 import io.github.billblueinnit.boxpilot.settings.SettingsScreen
 import io.github.billblueinnit.boxpilot.settings.SourceSettingsScreen
 import io.github.billblueinnit.boxpilot.settings.TestSettingsScreen
@@ -306,60 +306,60 @@ private fun TabFrame(open: (Any) -> Unit, onImport: (String) -> Unit, onAdd: () 
                         onEditSubscription = { id -> open(SubscriptionEdit(id = id)) },
                         onEditRule = { id -> open(RuleEdit(id = id)) },
                     )
-                    Tab.RULES -> ListWithPages(open, onImport) { show ->
-                        RulesScreen(
-                            RulesNavigation(
-                                editRule = { id, service -> show(RuleEdit(id = id, service = service)) },
-                                testRoute = { show(RouteTest()) },
-                                ruleSets = { show(RuleSets) },
-                                textRules = { show(TextRules) },
-                                pools = { show(Pools) },
-                            ),
-                        )
-                    }
-                    Tab.SETTINGS -> ListWithPages(open, onImport) { show ->
-                        SettingsScreen(
-                            SettingsNavigation(
-                                perApp = { show(PerAppPage) },
-                                network = { show(NetworkPage) },
-                                tests = { show(TestsPage) },
-                                sources = { show(SourcesPage) },
-                                appearance = { show(AppearancePage) },
-                                data = { show(DataPage) },
-                                about = { show(AboutPage) },
-                            ),
-                        )
-                    }
+                    Tab.RULES -> ListWithPages(open, onImport, ::rulesPage) { shown, show -> RulesScreen(shown, show) }
+                    Tab.SETTINGS -> ListWithPages(open, onImport, ::settingsPage) { shown, show -> SettingsScreen(shown, show) }
                 }
             }
         }
     }
 }
 
+private fun rulesPage(to: RulesDestination): Any = when (to) {
+    is RulesDestination.Rule -> RuleEdit(id = to.id, service = to.service)
+    RulesDestination.RouteTest -> RouteTest()
+    RulesDestination.RuleSets -> RuleSets
+    RulesDestination.TextRules -> TextRules
+    RulesDestination.Pools -> Pools
+}
+
+private fun settingsPage(to: SettingsDestination): Any = when (to) {
+    SettingsDestination.PER_APP -> PerAppPage
+    SettingsDestination.NETWORK -> NetworkPage
+    SettingsDestination.TESTS -> TestsPage
+    SettingsDestination.SOURCES -> SourcesPage
+    SettingsDestination.APPEARANCE -> AppearancePage
+    SettingsDestination.DATA -> DataPage
+    SettingsDestination.ABOUT -> AboutPage
+}
+
 /**
  * A list whose items open pages: over the whole screen on a phone, beside the
- * list where both fit.
+ * list where both fit. There the list learns which of them is shown.
  */
 @Composable
-private fun ListWithPages(
+private fun <D : Any> ListWithPages(
     openOver: (Any) -> Unit,
     onImport: (String) -> Unit,
-    list: @Composable (show: (Any) -> Unit) -> Unit,
+    route: (D) -> Any,
+    list: @Composable (shown: D?, show: (D) -> Unit) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     if (maxWidth < TwoPaneWidth) {
-        list(openOver)
+        list(null) { openOver(route(it)) }
         return@BoxWithConstraints
     }
     val pane = rememberNavController()
+    val entry by pane.currentBackStackEntryAsState()
+    var chosen by rememberSaveable { mutableStateOf<D?>(null) }
     val listWidth = maxWidth * 0.42f
     Row {
         Box(Modifier.width(listWidth)) {
-            list { route ->
+            // Going back, or saving, can leave nothing beside the list.
+            list(chosen.takeUnless { entry?.destination?.hasRoute<EmptyPane>() == true }) { to ->
+                chosen = to
                 // The list chooses what is shown; it does not stack pages up.
-                pane.navigate(route) { popUpTo<EmptyPane>() }
+                pane.navigate(route(to)) { popUpTo<EmptyPane>() }
             }
         }
-        val entry by pane.currentBackStackEntryAsState()
         val first = remember(entry) { pane.previousBackStackEntry?.destination?.hasRoute<EmptyPane>() == true }
         CompositionLocalProvider(LocalFirstInPane provides first) {
             PageHost(pane, EmptyPane, Modifier.weight(1f)) {

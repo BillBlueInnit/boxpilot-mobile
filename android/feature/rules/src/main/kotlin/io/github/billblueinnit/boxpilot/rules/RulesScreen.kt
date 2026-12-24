@@ -65,16 +65,17 @@ import io.github.billblueinnit.boxpilot.ffi.RuleHealth
 import io.github.billblueinnit.boxpilot.ffi.RuleInfo
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import java.io.Serializable
 
-/** Where the rules page can lead. */
-data class RulesNavigation(
-    /** `null` id for a new rule; a service prefills its condition. */
-    val editRule: (id: String?, service: String?) -> Unit,
-    val testRoute: () -> Unit,
-    val ruleSets: () -> Unit,
-    val textRules: () -> Unit,
-    val pools: () -> Unit,
-)
+/** What the rules list opens. Serializable, so it survives a rotation. */
+sealed interface RulesDestination : Serializable {
+    /** An existing rule, or a new one that may start with a service. */
+    data class Rule(val id: String? = null, val service: String? = null) : RulesDestination
+    data object RouteTest : RulesDestination
+    data object RuleSets : RulesDestination
+    data object TextRules : RulesDestination
+    data object Pools : RulesDestination
+}
 
 /**
  * Routing on one page, in the order it is decided: the user's rules, then the
@@ -82,18 +83,18 @@ data class RulesNavigation(
  * screen; what a few need is one tap further.
  */
 @Composable
-fun RulesScreen(navigation: RulesNavigation, modifier: Modifier = Modifier) {
+fun RulesScreen(shown: RulesDestination?, open: (RulesDestination) -> Unit, modifier: Modifier = Modifier) {
     val routing by LocalEngine.current.routing.collectAsStateWithLifecycle()
     TabScreen(
         text(R.string.nav_rules),
         modifier,
-        actions = { ActionIcon(R.drawable.ic_rule, text(R.string.rules_test), navigation.testRoute) },
+        actions = { ActionIcon(R.drawable.ic_rule, text(R.string.rules_test), { open(RulesDestination.RouteTest) }) },
     ) { padding ->
         val current = routing
         if (current == null) {
             Loading(Modifier.padding(padding))
         } else {
-            RulesContent(current, navigation, padding)
+            RulesContent(current, shown, open, padding)
         }
     }
 }
@@ -101,7 +102,8 @@ fun RulesScreen(navigation: RulesNavigation, modifier: Modifier = Modifier) {
 @Composable
 private fun RulesContent(
     routing: RoutingOverview,
-    navigation: RulesNavigation,
+    shown: RulesDestination?,
+    open: (RulesDestination) -> Unit,
     padding: androidx.compose.foundation.layout.PaddingValues,
 ) {
     val engine = LocalEngine.current
@@ -136,7 +138,7 @@ private fun RulesContent(
         item(key = "custom") {
             GroupTitle(text(R.string.rules_custom)) {
                 if (order.isNotEmpty()) {
-                    TextButton({ navigation.editRule(null, null) }) {
+                    TextButton({ open(RulesDestination.Rule()) }) {
                         Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp))
                         Text(text(R.string.rules_add), Modifier.padding(start = Space.xs))
                     }
@@ -144,7 +146,7 @@ private fun RulesContent(
             }
         }
         if (order.isEmpty()) {
-            item(key = "empty") { NoRules(services, navigation.editRule) }
+            item(key = "empty") { NoRules(services) { open(RulesDestination.Rule(service = it)) } }
         }
         itemsIndexed(order, key = { _, rule -> rule.draft.id }, contentType = { _, _ -> "rule" }) { index, rule ->
             ReorderableItem(reorder, key = rule.draft.id) { lifted ->
@@ -152,7 +154,8 @@ private fun RulesContent(
                 val down = text(R.string.sub_move_down)
                 RuleRow(
                     rule,
-                    onClick = { navigation.editRule(rule.draft.id, null) },
+                    selected = shown == RulesDestination.Rule(rule.draft.id),
+                    onClick = { open(RulesDestination.Rule(rule.draft.id)) },
                     shape = if (lifted) RoundedCornerShape(20.dp) else groupShape(index, order.size),
                     modifier = Modifier
                         .padding(bottom = if (index < order.lastIndex) GroupGap else 0.dp)
@@ -188,7 +191,7 @@ private fun RulesContent(
         if (order.isNotEmpty()) {
             item(key = "order") { GroupFooter(text(R.string.rules_custom_order)) }
         }
-        item(key = "more") { MoreGroup(routing, navigation, Modifier.padding(top = Space.lg)) }
+        item(key = "more") { MoreGroup(routing, shown, open, Modifier.padding(top = Space.lg)) }
     }
 }
 
@@ -279,7 +282,7 @@ private fun BaseGroup(routing: RoutingOverview, modifier: Modifier = Modifier) {
 
 /** An empty list that shows what a rule is for: one tap starts a real one. */
 @Composable
-private fun NoRules(services: List<String>, onAdd: (String?, String?) -> Unit) {
+private fun NoRules(services: List<String>, onAdd: (service: String?) -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceBright) {
         Column(
             Modifier
@@ -294,10 +297,10 @@ private fun NoRules(services: List<String>, onAdd: (String?, String?) -> Unit) {
             )
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 for (service in services.take(4)) {
-                    AssistChip({ onAdd(null, service) }, { Text(service) })
+                    AssistChip({ onAdd(service) }, { Text(service) })
                 }
             }
-            androidx.compose.material3.FilledTonalButton({ onAdd(null, null) }) {
+            androidx.compose.material3.FilledTonalButton({ onAdd(null) }) {
                 Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp))
                 Text(text(R.string.rules_add), Modifier.padding(start = Space.sm))
             }
@@ -308,6 +311,7 @@ private fun NoRules(services: List<String>, onAdd: (String?, String?) -> Unit) {
 @Composable
 private fun RuleRow(
     rule: RuleInfo,
+    selected: Boolean,
     onClick: () -> Unit,
     shape: androidx.compose.ui.graphics.Shape,
     modifier: Modifier,
@@ -335,6 +339,7 @@ private fun RuleRow(
             MaterialTheme.colorScheme.onSurfaceVariant
         },
         supportingLines = 2,
+        selected = selected,
         onClick = onClick,
         leading = { RowIcon(draft.conditions.first().kind.icon) },
         trailing = { trailing() },
@@ -342,7 +347,12 @@ private fun RuleRow(
 }
 
 @Composable
-private fun MoreGroup(routing: RoutingOverview, navigation: RulesNavigation, modifier: Modifier = Modifier) {
+private fun MoreGroup(
+    routing: RoutingOverview,
+    shown: RulesDestination?,
+    open: (RulesDestination) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val actions = rememberActions()
     Group(modifier, title = text(R.string.rules_more)) {
         row {
@@ -366,28 +376,31 @@ private fun MoreGroup(routing: RoutingOverview, navigation: RulesNavigation, mod
         row {
             LinkRow(
                 text(R.string.rules_sets),
-                navigation.ruleSets,
+                { open(RulesDestination.RuleSets) },
                 shape = it,
                 supporting = text(R.string.rules_sets_summary, routing.ruleSetsEnabled, routing.ruleSetCount),
                 icon = R.drawable.ic_category,
+                selected = shown == RulesDestination.RuleSets,
             )
         }
         row {
             LinkRow(
                 text(R.string.rules_text),
-                navigation.textRules,
+                { open(RulesDestination.TextRules) },
                 shape = it,
                 supporting = plural(R.plurals.count_rules, routing.textRuleCount.toInt()),
                 icon = R.drawable.ic_article,
+                selected = shown == RulesDestination.TextRules,
             )
         }
         row {
             LinkRow(
                 text(R.string.rules_pools),
-                navigation.pools,
+                { open(RulesDestination.Pools) },
                 shape = it,
                 supporting = routing.pools.joinToString(" · ") { pool -> pool.name }.ifEmpty { null },
                 icon = R.drawable.ic_dns,
+                selected = shown == RulesDestination.Pools,
             )
         }
     }

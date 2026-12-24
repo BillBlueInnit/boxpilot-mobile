@@ -18,8 +18,8 @@ by side.
 Download BoxPilot from [Releases](https://github.com/BillBlueInnit/boxpilot-mobile/releases):
 
 - **Android**: `BoxPilot-<version>-android-arm64-v8a.apk` fits most phones.
-- **iOS**: `BoxPilot-<version>-ios-unsigned.ipa` has to be signed with a paid developer account,
-  because the VPN needs the *Network Extensions* capability.
+- **iOS**: there is no download yet. [Build it](docs/building.md#ios) with a paid developer account,
+  because the VPN needs the *Network Extensions* capability. It has not been tested on a device.
 
 Then tap **Add**, paste the subscription link from your provider, and tap **Connect**.
 
