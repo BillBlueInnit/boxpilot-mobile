@@ -561,7 +561,9 @@ pub struct RuleSetInfo {
     pub target: String,
     pub enabled: bool,
     pub interval_hours: u32,
-    pub rule_count: u32,
+    /// `None` for a binary file, whose rules cannot be counted, and before the
+    /// first download.
+    pub rule_count: Option<u32>,
     pub updating: bool,
     pub last_update: Option<i64>,
     pub last_error: Option<String>,

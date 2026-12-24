@@ -494,7 +494,7 @@ notice_mode_failed,The mode could not be changed.,无法切换运行模式。,�
 notice_no_remote_subs,There is no subscription to update.,没有可更新的订阅。,沒有可更新的訂閱。,Нет подписок для обновления.
 notice_rules_batch,"Rule sets: {0} updated, {1} failed",规则集：{0} 个已更新，{1} 个失败,規則集：{0} 個已更新，{1} 個失敗,"Наборы: обновлено {0}, ошибок {1}"
 notice_rules_failed,“{0}” could not be updated,“{0}”更新失败,「{0}」更新失敗,Не удалось обновить «{0}»
-notice_rules_updated,"“{0}” updated, {1} rules",“{0}”已更新，共 {1} 条规则,「{0}」已更新，共 {1} 條規則,"«{0}» обновлён, правил: {1}"
+notice_rules_updated,“{0}” updated,“{0}”已更新,「{0}」已更新,«{0}» обновлён
 notice_save_failed,The change could not be saved.,更改未能保存。,變更未能儲存。,Не удалось сохранить изменение.
 notice_select_failed,“{0}” could not be selected.,无法切换至“{0}”。,無法切換至「{0}」。,Не удалось выбрать «{0}».
 notice_start_core_first,Connect first to run tests.,连接后才能进行测试。,連線後才能進行測試。,Для проверки нужно подключение.

@@ -41,7 +41,7 @@ func describe(_ notice: Notice) -> String? {
     case "no_remote_subs": return L10n.noticeNoRemoteSubs
     case "rules_batch": return L10n.noticeRulesBatch(argument(0), argument(1))
     case "rules_failed": return L10n.noticeRulesFailed(argument(0))
-    case "rules_updated": return L10n.noticeRulesUpdated(argument(0), argument(1))
+    case "rules_updated": return L10n.noticeRulesUpdated(argument(0))
     case "save_failed": return L10n.noticeSaveFailed
     case "select_failed": return L10n.noticeSelectFailed(argument(0))
     case "start_core_first": return L10n.noticeStartCoreFirst

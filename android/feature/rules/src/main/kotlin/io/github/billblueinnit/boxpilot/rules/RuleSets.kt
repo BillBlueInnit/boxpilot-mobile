@@ -177,9 +177,12 @@ private fun RuleSetRow(
         name,
         modifier,
         shape,
-        supporting = set.lastError ?: listOf(
+        supporting = set.lastError ?: listOfNotNull(
             if (set.ownGroup) text(R.string.sets_own_group) else targetText(set.target),
-            plural(R.plurals.count_rules, set.ruleCount.toInt()),
+            when {
+                set.lastUpdate == null -> text(R.string.time_never)
+                else -> set.ruleCount?.let { plural(R.plurals.count_rules, it.toInt()) }
+            },
         ).joinToString(" · "),
         supportingColor = if (set.lastError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         supportingLines = 2,

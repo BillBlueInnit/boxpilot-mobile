@@ -1001,6 +1001,44 @@ fn several_regions_follow_the_nodes_too() {
 }
 
 #[test]
+fn a_binary_rule_set_has_no_rule_count() {
+    let f = setup();
+    let add = |name: &str, content: &[u8]| {
+        let file = f.root.path().join(name);
+        std::fs::write(&file, content).unwrap();
+        let id = f
+            .app
+            .save_rule_set(RuleSetDraft {
+                id: String::new(),
+                name: name.into(),
+                source: file.to_str().unwrap().into(),
+                format: RuleFormat::Auto,
+                target: "proxy".into(),
+                interval_hours: 0,
+                own_group: false,
+            })
+            .unwrap();
+        f.app.update_rule_sets(vec![id.clone()]);
+        let stored = |f: &Fixture| {
+            f.app
+                .rule_sets()
+                .into_iter()
+                .find(|s| s.id == id)
+                .filter(|s| s.last_update.is_some() && !s.updating)
+        };
+        f.until(|f| stored(f).is_some());
+        stored(&f).unwrap()
+    };
+    let text = add(
+        "text.json",
+        br#"{"version":3,"rules":[{"domain":["a.test","b.test"]}]}"#,
+    );
+    assert_eq!((text.rule_count, text.last_error), (Some(2), None));
+    let binary = add("binary.srs", b"SRS\x03 compressed");
+    assert_eq!((binary.rule_count, binary.last_error), (None, None));
+}
+
+#[test]
 fn text_rules_can_be_grouped() {
     let f = setup();
     let group = |name: &str, target: &str| TextRuleGroup {

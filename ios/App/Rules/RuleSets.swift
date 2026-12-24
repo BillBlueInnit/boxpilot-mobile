@@ -51,8 +51,8 @@ struct RuleSetsPage: View {
                 title: set.name,
                 detail: set.lastError ?? [
                     set.ownGroup ? L10n.setsOwnGroup : targetText(set.target),
-                    L10n.countRules(Int(set.ruleCount)),
-                ].joined(separator: " · "),
+                    set.lastUpdate == nil ? L10n.timeNever : set.ruleCount.map { L10n.countRules(Int($0)) },
+                ].compactMap { $0 }.joined(separator: " · "),
                 detailColor: set.lastError == nil ? .secondary : .signalPoor
             ) { open(.ruleSet(id: set.id, source: nil)) }
             if set.updating { ProgressView() }

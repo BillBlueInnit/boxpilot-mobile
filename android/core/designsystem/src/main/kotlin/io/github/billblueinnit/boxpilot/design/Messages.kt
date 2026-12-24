@@ -49,7 +49,7 @@ fun Context.describe(notice: Notice): String? {
         "no_remote_subs" -> getString(R.string.notice_no_remote_subs)
         "rules_batch" -> string(R.string.notice_rules_batch, arg(0), arg(1))
         "rules_failed" -> string(R.string.notice_rules_failed, arg(0))
-        "rules_updated" -> string(R.string.notice_rules_updated, arg(0), arg(1))
+        "rules_updated" -> string(R.string.notice_rules_updated, arg(0))
         "save_failed" -> getString(R.string.notice_save_failed)
         "select_failed" -> string(R.string.notice_select_failed, arg(0))
         "start_core_first" -> getString(R.string.notice_start_core_first)

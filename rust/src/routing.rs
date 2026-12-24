@@ -927,7 +927,10 @@ pub(crate) fn rule_sets(engine: &Engine) -> Vec<RuleSetInfo> {
             editable: engine.rule_provider_text_file(&p.id).is_some(),
             remote: p.is_remote(),
             format: p.format.into(),
-            rule_count: p.rule_count as u32,
+            rule_count: p
+                .stored
+                .filter(|format| *format != rules::RuleFormat::SingBoxBinary)
+                .map(|_| p.rule_count as u32),
             last_error: p.last_error.as_deref().map(redact),
             strategy: p.pick.map(Into::into),
             id: p.id,
