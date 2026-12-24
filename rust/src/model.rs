@@ -113,17 +113,16 @@ pub struct Overview {
     pub recovery: Vec<String>,
 }
 
+/// Bytes of the current connection: in the last second, and since it started.
 #[derive(Debug, Clone, Copy, PartialEq, Default, uniffi::Record)]
-pub struct TrafficSample {
+pub struct Traffic {
+    #[uniffi(default = 0)]
     pub up: u64,
+    #[uniffi(default = 0)]
     pub down: u64,
-}
-
-#[derive(Debug, Clone, PartialEq, Default, uniffi::Record)]
-pub struct TrafficHistory {
-    /// One sample per second, oldest first.
-    pub samples: Vec<TrafficSample>,
+    #[uniffi(default = 0)]
     pub up_total: u64,
+    #[uniffi(default = 0)]
     pub down_total: u64,
 }
 

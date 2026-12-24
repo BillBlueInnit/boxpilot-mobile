@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -245,9 +246,9 @@ fun RuleSetEditScreen(id: String?, source: String?, onEditSource: (String) -> Un
     val context = LocalContext.current
     val actions = rememberActions()
     val scope = rememberCoroutineScope()
-    var set by remember { mutableStateOf<RuleSetInfo?>(null) }
-    var draft by remember { mutableStateOf<RuleSetDraft?>(null) }
-    var problem by remember { mutableStateOf<Pair<InvalidInput?, String>?>(null) }
+    var set by retain { mutableStateOf<RuleSetInfo?>(null) }
+    var draft by retain { mutableStateOf<RuleSetDraft?>(null) }
+    var problem by retain { mutableStateOf<Pair<InvalidInput?, String>?>(null) }
     var deleting by remember { mutableStateOf(false) }
     LaunchedEffect(id) {
         if (draft != null) return@LaunchedEffect

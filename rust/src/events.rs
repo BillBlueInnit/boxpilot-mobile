@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use boxpilot_core::engine::{Event, Msg, NoticeKind};
 
 use crate::error::redact;
-use crate::model::TrafficSample;
+use crate::model::Traffic;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
 pub enum Change {
@@ -46,7 +46,7 @@ pub struct Notice {
 pub trait EngineListener: Send + Sync {
     fn on_changes(&self, changes: Vec<Change>);
     /// Once a second while connected and the UI is visible.
-    fn on_traffic(&self, sample: TrafficSample, up_total: u64, down_total: u64);
+    fn on_traffic(&self, traffic: Traffic);
     fn on_notice(&self, notice: Notice);
 }
 

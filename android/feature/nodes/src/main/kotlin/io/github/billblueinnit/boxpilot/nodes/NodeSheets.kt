@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,7 +65,7 @@ fun NodeSheet(node: NodeInfo, metric: NodeMetric?, onMultiSelect: () -> Unit, on
 fun NodeDetail(node: NodeInfo, metric: NodeMetric?, onMultiSelect: () -> Unit, onDismiss: () -> Unit) {
     val actions = rememberActions()
     val share = rememberShare()
-    var scoping by remember { mutableStateOf(false) }
+    var scoping by retain { mutableStateOf(false) }
     var labelling by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var qr by remember { mutableStateOf(false) }
@@ -234,7 +235,7 @@ fun ScopeSheet(keys: List<String>, current: NodeScope, onDismiss: () -> Unit) {
             },
         )
     }
-    var chosen by remember { mutableStateOf((current as? NodeScope.Groups)?.keys.orEmpty().toSet()) }
+    var chosen by retain { mutableStateOf((current as? NodeScope.Groups)?.keys.orEmpty().toSet()) }
     val main = text(R.string.scope_main_group)
     Sheet(onDismiss, text(R.string.node_scope)) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {

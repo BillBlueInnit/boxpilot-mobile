@@ -1,7 +1,11 @@
 package io.github.billblueinnit.boxpilot
 
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -36,11 +40,19 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -202,72 +214,127 @@ private fun OpenFailure(detail: String, onRetry: () -> Unit) {
     }
 }
 
-/** Pages move a little in the direction of travel and overlap, so nothing blank shows between them. */
+/** How far the page underneath moves while the one above it moves by its whole width. */
+private const val PARALLAX = 4
+
+/**
+ * Pages lie on each other: a new one slides in over the page it was opened
+ * from, and going back slides it off again. Under a back gesture it follows the
+ * finger, away from the edge the gesture came from. Nothing fades or shrinks:
+ * all pages have the same colour, so two of them blended are just a mess.
+ *
+ * Beside a list ([slides] false) the list replaces what is shown, which only fades.
+ */
 @Composable
 private fun PageHost(
     navigation: NavHostController,
     start: Any,
     modifier: Modifier = Modifier,
+    slides: Boolean = true,
     graph: NavGraphBuilder.() -> Unit,
 ) {
-    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    if (!slides) {
+        NavHost(
+            navController = navigation,
+            startDestination = start,
+            modifier = modifier,
+            enterTransition = { fadeIn(tween(160)) },
+            exitTransition = { fadeOut(tween(80)) },
+            predictivePopEnterTransition = { fadeIn(tween(160)) },
+            predictivePopExitTransition = { fadeOut(tween(80)) },
+            builder = graph,
+        )
+        return
+    }
+    val settle = tween<IntOffset>(350, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+    // Linear, or the page would run ahead of the finger.
+    val follow = tween<IntOffset>(300, easing = LinearEasing)
     NavHost(
         navController = navigation,
         startDestination = start,
-        modifier = modifier,
-        enterTransition = { slideInHorizontally(slide) { it / 8 } + fadeIn(fade) },
-        exitTransition = { slideOutHorizontally(slide) { -it / 8 } + fadeOut(fade) },
-        popEnterTransition = { slideInHorizontally(slide) { -it / 8 } + fadeIn(fade) },
-        popExitTransition = { slideOutHorizontally(slide) { it / 8 } + fadeOut(fade) },
+        modifier = modifier.clipToBounds(),
+        enterTransition = { slideInHorizontally(settle) { it } },
+        exitTransition = { slideOutHorizontally(settle) { -it / PARALLAX } },
+        popEnterTransition = { slideInHorizontally(settle) { -it / PARALLAX } },
+        popExitTransition = { slideOutHorizontally(settle) { it } },
+        predictivePopEnterTransition = { edge -> slideInHorizontally(follow) { -it / PARALLAX * away(edge) } },
+        predictivePopExitTransition = { edge -> slideOutHorizontally(follow) { it * away(edge) } },
         builder = graph,
     )
 }
+
+private fun away(edge: Int) = if (edge == BackEventCompat.EDGE_RIGHT) -1 else 1
+
+/** A destination on opaque paper with a shadow at its sides, seen only while it moves. */
+private inline fun <reified T : Any> NavGraphBuilder.page(noinline content: @Composable (NavBackStackEntry) -> Unit) =
+    composable<T> { entry ->
+        val paper = pageColor
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val reach = 16.dp.toPx()
+                    // On dark paper a light shadow would not show.
+                    val shade = Color.Black.copy(alpha = if (paper.luminance() < 0.5f) 0.5f else 0.16f)
+                    drawRect(
+                        Brush.horizontalGradient(listOf(Color.Transparent, shade), -reach, 0f),
+                        Offset(-reach, 0f),
+                        Size(reach, size.height),
+                    )
+                    drawRect(
+                        Brush.horizontalGradient(listOf(shade, Color.Transparent), size.width, size.width + reach),
+                        Offset(size.width, 0f),
+                        Size(reach, size.height),
+                    )
+                    drawRect(paper)
+                },
+        ) { content(entry) }
+    }
 
 /** Every page behind the tabs. On a wide screen the same pages open beside a list. */
 private fun NavGraphBuilder.pages(navigation: NavController, onImport: (String) -> Unit) {
     val back: () -> Unit = { navigation.popBackStack() }
     val open: (Any) -> Unit = { navigation.open(it) }
-    composable<Scan> {
+    page<Scan> {
         ScanScreen(back) { code ->
             back()
             onImport(code)
         }
     }
-    composable<SubscriptionEdit> {
+    page<SubscriptionEdit> {
         val route = it.toRoute<SubscriptionEdit>()
         SubscriptionEditScreen(route.id, route.url, route.name, back)
     }
-    composable<RuleEdit> {
+    page<RuleEdit> {
         val route = it.toRoute<RuleEdit>()
         RuleEditorScreen(route.id, route.service, route.host, back)
     }
-    composable<RouteTest> {
+    page<RouteTest> {
         RouteTestScreen(it.toRoute<RouteTest>().query, { id -> open(RuleEdit(id = id)) }, back)
     }
-    composable<RuleSets> {
+    page<RuleSets> {
         RuleSetsScreen(back, { open(ServiceLibrary) }, { id, source -> open(RuleSetEdit(id, source)) })
     }
-    composable<RuleSetEdit> {
+    page<RuleSetEdit> {
         val route = it.toRoute<RuleSetEdit>()
         RuleSetEditScreen(route.id, route.source, { id -> open(SourceEdit(id)) }, back)
     }
-    composable<ServiceLibrary> { ServiceLibraryScreen(back) }
-    composable<TextRules> { TextRulesScreen(back) { open(SourceEdit()) } }
-    composable<SourceEdit> { SourceEditorScreen(it.toRoute<SourceEdit>().ruleSet, back) }
-    composable<Pools> { PoolsScreen(back) }
-    composable<Connections> { ConnectionsScreen(back) { host -> open(RuleEdit(host = host)) } }
-    composable<Logs> { LogsScreen(back) }
-    composable<Diagnostics> { DiagnosticsScreen(back) }
-    composable<PerAppPage> { PerAppScreen(back) }
-    composable<NetworkPage> { NetworkSettingsScreen(back) }
-    composable<TestsPage> { TestSettingsScreen(back) }
-    composable<SourcesPage> { SourceSettingsScreen(back) }
-    composable<AppearancePage> { AppearanceScreen(back) }
-    composable<DataPage> { DataScreen(back) { open(ConfigPage) } }
-    composable<ConfigPage> { ConfigScreen(back) }
-    composable<AboutPage> { AboutScreen(back) { open(LicensesPage) } }
-    composable<LicensesPage> { LicensesScreen(back) }
+    page<ServiceLibrary> { ServiceLibraryScreen(back) }
+    page<TextRules> { TextRulesScreen(back) { open(SourceEdit()) } }
+    page<SourceEdit> { SourceEditorScreen(it.toRoute<SourceEdit>().ruleSet, back) }
+    page<Pools> { PoolsScreen(back) }
+    page<Connections> { ConnectionsScreen(back) { host -> open(RuleEdit(host = host)) } }
+    page<Logs> { LogsScreen(back) }
+    page<Diagnostics> { DiagnosticsScreen(back) }
+    page<PerAppPage> { PerAppScreen(back) }
+    page<NetworkPage> { NetworkSettingsScreen(back) }
+    page<TestsPage> { TestSettingsScreen(back) }
+    page<SourcesPage> { SourceSettingsScreen(back) }
+    page<AppearancePage> { AppearanceScreen(back) }
+    page<DataPage> { DataScreen(back) { open(ConfigPage) } }
+    page<ConfigPage> { ConfigScreen(back) }
+    page<AboutPage> { AboutScreen(back) { open(LicensesPage) } }
+    page<LicensesPage> { LicensesScreen(back) }
 }
 
 /** Bottom bar on phones, rail on wide screens; the library decides by window size. */
@@ -295,7 +362,7 @@ private fun TabFrame(open: (Any) -> Unit, onImport: (String) -> Unit, onAdd: () 
     ) {
         AnimatedContent(
             tab,
-            transitionSpec = { fadeIn(androidx.compose.animation.core.tween(160)) togetherWith fadeOut(androidx.compose.animation.core.tween(80)) },
+            transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(80)) },
             label = "tab",
         ) { current ->
             states.SaveableStateProvider(current) {
@@ -362,7 +429,7 @@ private fun <D : Any> ListWithPages(
         }
         val first = remember(entry) { pane.previousBackStackEntry?.destination?.hasRoute<EmptyPane>() == true }
         CompositionLocalProvider(LocalFirstInPane provides first) {
-            PageHost(pane, EmptyPane, Modifier.weight(1f)) {
+            PageHost(pane, EmptyPane, Modifier.weight(1f), slides = false) {
                 composable<EmptyPane> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Plane(MaterialTheme.colorScheme.outlineVariant, Modifier.size(72.dp))

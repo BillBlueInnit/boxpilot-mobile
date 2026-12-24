@@ -290,8 +290,8 @@ impl BoxPilot {
         self.shared.engine.set_mode(mode.into());
     }
 
-    pub fn traffic(&self) -> TrafficHistory {
-        self.shared.activity.history()
+    pub fn traffic(&self) -> Traffic {
+        self.shared.activity.traffic()
     }
 
     // ---------------------------------------------------------------- nodes
@@ -1059,10 +1059,11 @@ impl Shared {
     fn take(&self, event: Event, batch: &mut Batch) {
         batch.add(&event);
         match event {
-            Event::Traffic(traffic) => {
-                let (sample, up, down) = self.activity.record(traffic);
+            Event::Traffic(sample) => {
+                // Counted while nobody looks, too: the total must be right.
+                let traffic = self.activity.record(sample);
                 if self.visible.load(Ordering::Relaxed) {
-                    self.listener.on_traffic(sample, up, down);
+                    self.listener.on_traffic(traffic);
                 }
             }
             Event::Notice(kind, msg) => {

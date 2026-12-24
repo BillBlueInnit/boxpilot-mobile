@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -263,11 +264,11 @@ fun SubscriptionEditScreen(id: String?, url: String, name: String, onClose: () -
     val engine = LocalEngine.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var draft by remember { mutableStateOf<SubscriptionDraft?>(null) }
-    var remote by remember { mutableStateOf(true) }
+    var draft by retain { mutableStateOf<SubscriptionDraft?>(null) }
+    var remote by retain { mutableStateOf(true) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<Pair<InvalidInput?, String>?>(null) }
+    var problem by retain { mutableStateOf<Pair<InvalidInput?, String>?>(null) }
     LaunchedEffect(id) {
         if (draft != null) return@LaunchedEffect
         draft = engine.call {

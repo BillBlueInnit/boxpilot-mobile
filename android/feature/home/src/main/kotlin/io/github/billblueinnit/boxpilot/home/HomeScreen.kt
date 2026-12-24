@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -80,7 +79,6 @@ import io.github.billblueinnit.boxpilot.design.Space
 import io.github.billblueinnit.boxpilot.design.Tile
 import io.github.billblueinnit.boxpilot.design.Tiles
 import io.github.billblueinnit.boxpilot.design.Times
-import io.github.billblueinnit.boxpilot.design.TrafficChart
 import io.github.billblueinnit.boxpilot.design.label
 import io.github.billblueinnit.boxpilot.design.nodeTitle
 import io.github.billblueinnit.boxpilot.design.pageColor
@@ -88,13 +86,13 @@ import io.github.billblueinnit.boxpilot.design.rememberActions
 import io.github.billblueinnit.boxpilot.design.signals
 import io.github.billblueinnit.boxpilot.design.tabular
 import io.github.billblueinnit.boxpilot.design.text
-import io.github.billblueinnit.boxpilot.engine.Traffic
 import io.github.billblueinnit.boxpilot.ffi.ConnectionStatus
 import io.github.billblueinnit.boxpilot.ffi.NodeQuery
 import io.github.billblueinnit.boxpilot.ffi.NodeScope
 import io.github.billblueinnit.boxpilot.ffi.NodeSort
 import io.github.billblueinnit.boxpilot.ffi.Overview
 import io.github.billblueinnit.boxpilot.ffi.ProxyMode
+import io.github.billblueinnit.boxpilot.ffi.Traffic
 import io.github.billblueinnit.boxpilot.vpn.VpnHost
 import kotlinx.coroutines.delay
 
@@ -342,17 +340,10 @@ private fun TrafficPanel(traffic: Traffic, modifier: Modifier = Modifier) {
                 Modifier.weight(1f),
             )
         }
-        TrafficChart(
-            traffic.samples,
-            Modifier
-                .fillMaxWidth()
-                .padding(top = Space.sm)
-                .height(88.dp),
-        )
         Text(
-            text(R.string.home_session, Bytes.size(traffic.downTotal), Bytes.size(traffic.upTotal)),
+            text(R.string.home_total, Bytes.size(traffic.downTotal + traffic.upTotal)),
             Modifier.padding(top = Space.sm),
-            style = MaterialTheme.typography.bodySmall.tabular,
+            style = MaterialTheme.typography.bodyMedium.tabular,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

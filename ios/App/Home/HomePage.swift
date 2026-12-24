@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 struct HomePage: View {
@@ -175,9 +174,8 @@ private struct TrafficView: View {
                 speed("arrow.down", L10n.homeDownload, traffic.down, .blue)
                 speed("arrow.up", L10n.homeUpload, traffic.up, .upload)
             }
-            TrafficChart(samples: traffic.samples).frame(height: 88)
-            Text(L10n.homeSession(Bytes.size(traffic.downTotal), Bytes.size(traffic.upTotal)))
-                .font(.footnote.monospacedDigit())
+            Text(L10n.homeTotal(Bytes.size(traffic.downTotal + traffic.upTotal)))
+                .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: Space.contentWidth)
@@ -193,47 +191,6 @@ private struct TrafficView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(Bytes.speed(value))
-    }
-}
-
-/// The last minute. New samples enter on the right; one point a second.
-private struct TrafficChart: View {
-    let samples: [TrafficSample]
-
-    private struct Point: Identifiable {
-        let id: Int
-        let sample: TrafficSample
-    }
-
-    private var points: [Point] {
-        let start = Traffic.history - samples.count
-        return samples.enumerated().map { Point(id: start + $0.offset, sample: $0.element) }
-    }
-
-    /// Quiet traffic stays low instead of filling the chart.
-    private var top: Double {
-        max(Double(samples.map { max($0.up, $0.down) }.max() ?? 0) * 1.15, 32 * 1024)
-    }
-
-    var body: some View {
-        Chart(points) { point in
-            AreaMark(x: .value("s", point.id), y: .value("B", Double(point.sample.down)))
-                .foregroundStyle(.linearGradient(colors: [.blue.opacity(0.28), .blue.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                .interpolationMethod(.monotone)
-            LineMark(x: .value("s", point.id), y: .value("B", Double(point.sample.down)), series: .value("d", "down"))
-                .foregroundStyle(.blue)
-                .interpolationMethod(.monotone)
-            LineMark(x: .value("s", point.id), y: .value("B", Double(point.sample.up)), series: .value("d", "up"))
-                .foregroundStyle(Color.upload)
-                .interpolationMethod(.monotone)
-        }
-        .chartXScale(domain: 0 ... Traffic.history - 1)
-        .chartYScale(domain: 0 ... top)
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
-        .chartLegend(.hidden)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.homeSpeedChart)
     }
 }
 

@@ -18,8 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -60,9 +60,9 @@ fun TextRulesScreen(onBack: () -> Unit, onEditSource: () -> Unit) {
     val revision by engine.routingRevision.collectAsStateWithLifecycle()
     val rules by produceState<List<TextRule>?>(null, revision) { value = engine.call { textRules() } }
     val groups by produceState<List<TextRuleGroup>?>(null, revision) { value = engine.call { textRuleGroups() } }
-    var adding by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<TextRuleDraft?>(null) }
-    var editingGroup by remember { mutableStateOf<TextRuleGroup?>(null) }
+    var adding by retain { mutableStateOf(false) }
+    var editing by retain { mutableStateOf<TextRuleDraft?>(null) }
+    var editingGroup by retain { mutableStateOf<TextRuleGroup?>(null) }
     val fresh = TextRuleDraft(kind = TextRuleKind.DOMAIN_SUFFIX, value = "", target = "proxy")
 
     DetailScreen(
@@ -168,8 +168,8 @@ private fun TextRuleSheet(initial: TextRuleDraft, groups: List<TextRuleGroup>, o
     val actions = rememberActions()
     val scope = rememberCoroutineScope()
     val capabilities = LocalCapabilities.current
-    var draft by remember { mutableStateOf(initial) }
-    var problem by remember { mutableStateOf<String?>(null) }
+    var draft by retain { mutableStateOf(initial) }
+    var problem by retain { mutableStateOf<String?>(null) }
     val line = initial.line
     // Paths say nothing on a phone, but a rule from the desktop may have one.
     val kinds = TextRuleKind.entries.filter {
@@ -250,8 +250,8 @@ private fun TextGroupSheet(initial: TextRuleGroup, onDismiss: () -> Unit) {
     val engine = LocalEngine.current
     val actions = rememberActions()
     val scope = rememberCoroutineScope()
-    var group by remember { mutableStateOf(initial) }
-    var problem by remember { mutableStateOf<String?>(null) }
+    var group by retain { mutableStateOf(initial) }
+    var problem by retain { mutableStateOf<String?>(null) }
     val known = initial.id.isNotEmpty()
     Sheet(onDismiss, text(if (known) R.string.text_group_edit else R.string.text_group_new)) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {

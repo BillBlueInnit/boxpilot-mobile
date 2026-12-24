@@ -3,6 +3,7 @@ package io.github.billblueinnit.boxpilot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.billblueinnit.boxpilot.design.R
 import io.github.billblueinnit.boxpilot.ffi.ExitPolicy
@@ -35,7 +36,11 @@ class JourneyTest : AppTest() {
         tap(R.string.match_domain_suffix)
         type(DOMAIN)
         tap(R.string.exit_direct)
+        // What is typed survives a rotation, and a rule once saved does, too.
+        compose.activityRule.scenario.recreate()
+        waitFor(DOMAIN)
         tap(R.string.action_save)
+        waitFor(string(R.string.rules_base))
         waitFor(DOMAIN)
 
         compose.activityRule.scenario.recreate()
@@ -89,6 +94,44 @@ class JourneyTest : AppTest() {
         tap(R.string.action_delete)
         compose.waitUntil(TIMEOUT) { runBlocking { engine.call { textRuleGroups().isEmpty() } } }
         waitFor(DOMAIN)
+    }
+
+    /** A rotation or a change of theme builds the screen anew; what was typed must not go with the old one. */
+    @Test
+    fun formsKeepWhatWasTyped() {
+        fun survives(text: String) {
+            type(text)
+            compose.activityRule.scenario.recreate()
+            waitFor(text)
+        }
+        tap(R.string.action_add)
+        tap(R.string.import_link)
+        survives("https://kept.example/sub")
+        tap(R.string.action_close)
+
+        open(R.string.nav_rules)
+        tap(R.string.rules_add)
+        tap(R.string.exit_auto)
+        tap(R.string.pool_title)
+        survives("Kept nodes")
+        // The key, not [back]: a sheet is a window of its own.
+        Espresso.pressBack()
+        tap(R.string.action_close)
+
+        tap(R.string.rules_sets)
+        tap(R.string.action_add)
+        tap(R.string.sets_add_link)
+        survives("Kept set")
+        tap(R.string.action_close)
+        tap(R.string.action_back)
+
+        tap(R.string.rules_text)
+        tap(R.string.text_edit_source)
+        survives("DOMAIN,kept.example,DIRECT")
+        tap(R.string.action_save)
+        tap(R.string.action_add)
+        tap(R.string.rules_add)
+        survives("sheet.example")
     }
 
     private companion object {

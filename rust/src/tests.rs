@@ -53,7 +53,7 @@ impl EngineListener for Recorder {
     fn on_changes(&self, changes: Vec<Change>) {
         self.changes.lock().unwrap().extend(changes);
     }
-    fn on_traffic(&self, _: TrafficSample, _: u64, _: u64) {}
+    fn on_traffic(&self, _: Traffic) {}
     fn on_notice(&self, notice: Notice) {
         self.notices.lock().unwrap().push(notice);
     }
@@ -1151,4 +1151,16 @@ fn an_iphone_shows_the_packet_size_it_uses() {
     .unwrap();
     assert_eq!(app.settings().tun_mtu, 1500);
     app.shutdown();
+}
+
+#[test]
+fn traffic_adds_up_until_the_next_connection() {
+    let activity = crate::activity::Activity::default();
+    let sample = |up, down| boxpilot_core::clash_api::Traffic { up, down };
+    activity.record(sample(10, 200));
+    let traffic = activity.record(sample(5, 0));
+    assert_eq!((traffic.up, traffic.down), (5, 0));
+    assert_eq!((traffic.up_total, traffic.down_total), (15, 200));
+    activity.reset();
+    assert_eq!(activity.traffic(), Traffic::default());
 }

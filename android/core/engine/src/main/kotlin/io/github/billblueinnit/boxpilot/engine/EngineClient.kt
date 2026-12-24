@@ -17,12 +17,9 @@ import io.github.billblueinnit.boxpilot.ffi.PlatformHost
 import io.github.billblueinnit.boxpilot.ffi.ResetScope
 import io.github.billblueinnit.boxpilot.ffi.RoutingOverview
 import io.github.billblueinnit.boxpilot.ffi.SubscriptionInfo
-import io.github.billblueinnit.boxpilot.ffi.TrafficSample
-import kotlinx.collections.immutable.PersistentList
+import io.github.billblueinnit.boxpilot.ffi.Traffic
 import kotlinx.collections.immutable.PersistentMap
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,16 +39,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
-
-/** Traffic of the current connection, one sample a second, oldest first. */
-data class Traffic(
-    val samples: PersistentList<TrafficSample> = persistentListOf(),
-    val upTotal: ULong = 0uL,
-    val downTotal: ULong = 0uL,
-) {
-    val up: ULong get() = samples.lastOrNull()?.up ?: 0uL
-    val down: ULong get() = samples.lastOrNull()?.down ?: 0uL
-}
 
 /**
  * The process-wide owner of the Rust engine. The engine holds the state; this
@@ -175,11 +162,8 @@ class EngineClient(
             }
         }
 
-        override fun onTraffic(sample: TrafficSample, upTotal: ULong, downTotal: ULong) {
-            trafficState.update { old ->
-                val samples = if (old.samples.size >= HISTORY) old.samples.removingAt(0) else old.samples
-                Traffic(samples.adding(sample), upTotal, downTotal)
-            }
+        override fun onTraffic(traffic: Traffic) {
+            trafficState.value = traffic
         }
 
         override fun onNotice(notice: Notice) {
@@ -244,11 +228,7 @@ class EngineClient(
         scope.launch(Dispatchers.IO) {
             val current = engine.value ?: return@launch
             current.setVisible(value)
-            if (value) {
-                val history = current.traffic()
-                trafficState.value =
-                    Traffic(history.samples.takeLast(HISTORY).toPersistentList(), history.upTotal, history.downTotal)
-            }
+            if (value) trafficState.value = current.traffic()
         }
     }
 
@@ -258,11 +238,6 @@ class EngineClient(
     }
 
     suspend fun capabilities(): Capabilities = call { capabilities() }
-
-    companion object {
-        /** Samples kept for the chart. */
-        const val HISTORY = 60
-    }
 }
 
 /** The engine's own words, for failures the UI has no sentence for. */

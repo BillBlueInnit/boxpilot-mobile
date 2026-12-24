@@ -2,18 +2,6 @@ import Foundation
 import Observation
 import UIKit
 
-/// Traffic of the current connection, one sample a second, oldest first.
-struct Traffic: Equatable {
-    static let history = 60
-
-    var samples: [TrafficSample] = []
-    var upTotal: UInt64 = 0
-    var downTotal: UInt64 = 0
-
-    var up: UInt64 { samples.last?.up ?? 0 }
-    var down: UInt64 { samples.last?.down ?? 0 }
-}
-
 /// One short message for the bottom of the screen.
 struct Message: Equatable, Identifiable {
     let id = UUID()
@@ -121,13 +109,7 @@ final class EngineClient {
         Task {
             await vpn.load()
             changed([.status, .groups, .metrics, .subscriptions])
-            if let history = try? await call({ $0.traffic() }) {
-                traffic = Traffic(
-                    samples: Array(history.samples.suffix(Traffic.history)),
-                    upTotal: history.upTotal,
-                    downTotal: history.downTotal
-                )
-            }
+            if let now = try? await call({ $0.traffic() }) { traffic = now }
         }
     }
 
@@ -249,14 +231,7 @@ final class EngineClient {
         if batch.contains(.logs) { logRevision += 1 }
     }
 
-    fileprivate func received(_ sample: TrafficSample, up: UInt64, down: UInt64) {
-        var next = traffic
-        next.samples.append(sample)
-        if next.samples.count > Traffic.history { next.samples.removeFirst() }
-        next.upTotal = up
-        next.downTotal = down
-        traffic = next
-    }
+    fileprivate func received(_ traffic: Traffic) { self.traffic = traffic }
 
     fileprivate func received(_ notice: Notice) {
         guard let text = describe(notice) else { return }
@@ -275,8 +250,8 @@ final class EngineClient {
             Task { @MainActor [weak client] in client?.changed(changes) }
         }
 
-        func onTraffic(sample: TrafficSample, upTotal: UInt64, downTotal: UInt64) {
-            Task { @MainActor [weak client] in client?.received(sample, up: upTotal, down: downTotal) }
+        func onTraffic(traffic: Traffic) {
+            Task { @MainActor [weak client] in client?.received(traffic) }
         }
 
         func onNotice(notice: Notice) {

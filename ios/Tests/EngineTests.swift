@@ -19,7 +19,7 @@ final class EngineTests: XCTestCase {
 
     private final class Listener: EngineListener, @unchecked Sendable {
         func onChanges(changes: [Change]) {}
-        func onTraffic(sample: TrafficSample, upTotal: UInt64, downTotal: UInt64) {}
+        func onTraffic(traffic: Traffic) {}
         func onNotice(notice: Notice) {}
     }
 

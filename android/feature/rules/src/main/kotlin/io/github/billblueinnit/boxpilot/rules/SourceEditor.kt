@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -43,11 +44,13 @@ fun SourceEditorScreen(ruleSet: String?, onClose: () -> Unit) {
     val engine = LocalEngine.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var original by remember { mutableStateOf<String?>(null) }
+    var original by retain { mutableStateOf<String?>(null) }
     val content = rememberTextFieldState()
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by retain { mutableStateOf<String?>(null) }
     var discarding by remember { mutableStateOf(false) }
     LaunchedEffect(ruleSet) {
+        // Not again after a rotation: the text may have been edited since.
+        if (original != null) return@LaunchedEffect
         try {
             val loaded = engine.call { if (ruleSet == null) textRulesSource() else ruleSetSource(ruleSet) }
             original = loaded

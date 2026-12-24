@@ -236,7 +236,7 @@ dependencies = [
 
 [[package]]
 name = "boxpilot-ffi"
-version = "2.0.2"
+version = "2.0.3"
 dependencies = [
  "android_logger",
  "anyhow",

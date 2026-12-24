@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,8 +90,8 @@ fun RuleEditorScreen(
     val actions = rememberActions()
     val scope = rememberCoroutineScope()
     val routing by engine.routing.collectAsStateWithLifecycle()
-    var draft by remember { mutableStateOf<RuleDraft?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var draft by retain { mutableStateOf<RuleDraft?>(null) }
+    var error by retain { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
 

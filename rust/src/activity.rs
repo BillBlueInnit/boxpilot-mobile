@@ -1,64 +1,45 @@
-//! Live data: traffic history, connections and logs.
+//! Live data: traffic, connections and logs.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use boxpilot_core::clash_api::{ConnectionsSnapshot, Traffic};
+use boxpilot_core::clash_api::{self, ConnectionsSnapshot};
 use boxpilot_core::engine::Engine;
 use boxpilot_core::process::LogLevel as CoreLevel;
 
 use crate::error::redact;
 use crate::model::*;
 
-/// Two minutes of samples, a little more than the widest chart shows.
-const HISTORY: usize = 120;
-
-#[derive(Default)]
-struct Session {
-    samples: VecDeque<TrafficSample>,
-    up_total: u64,
-    down_total: u64,
-}
-
 /// When a connection list was read, and each connection's bytes up and down.
 type ByteCounts = (Instant, HashMap<String, (u64, u64)>);
 
 #[derive(Default)]
 pub(crate) struct Activity {
-    session: Mutex<Session>,
+    traffic: Mutex<Traffic>,
     /// Byte counts of the previous connection list, for per-connection speed.
     previous: Mutex<Option<ByteCounts>>,
 }
 
 impl Activity {
-    pub fn record(&self, traffic: Traffic) -> (TrafficSample, u64, u64) {
-        let sample = TrafficSample {
-            up: traffic.up,
-            down: traffic.down,
+    pub fn record(&self, sample: clash_api::Traffic) -> Traffic {
+        let mut traffic = self.traffic.lock().unwrap_or_else(|p| p.into_inner());
+        *traffic = Traffic {
+            up: sample.up,
+            down: sample.down,
+            up_total: traffic.up_total + sample.up,
+            down_total: traffic.down_total + sample.down,
         };
-        let mut session = self.session.lock().unwrap_or_else(|p| p.into_inner());
-        if session.samples.len() == HISTORY {
-            session.samples.pop_front();
-        }
-        session.samples.push_back(sample);
-        session.up_total += sample.up;
-        session.down_total += sample.down;
-        (sample, session.up_total, session.down_total)
+        *traffic
     }
 
     pub fn reset(&self) {
-        *self.session.lock().unwrap_or_else(|p| p.into_inner()) = Session::default();
+        *self.traffic.lock().unwrap_or_else(|p| p.into_inner()) = Traffic::default();
         *self.previous.lock().unwrap_or_else(|p| p.into_inner()) = None;
     }
 
-    pub fn history(&self) -> TrafficHistory {
-        let session = self.session.lock().unwrap_or_else(|p| p.into_inner());
-        TrafficHistory {
-            samples: session.samples.iter().copied().collect(),
-            up_total: session.up_total,
-            down_total: session.down_total,
-        }
+    pub fn traffic(&self) -> Traffic {
+        *self.traffic.lock().unwrap_or_else(|p| p.into_inner())
     }
 
     pub fn connections(&self, snapshot: ConnectionsSnapshot) -> ConnectionList {

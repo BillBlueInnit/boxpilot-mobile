@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -103,9 +104,9 @@ internal fun PoolSheet(
             },
         )
     }
-    var filter by remember { mutableStateOf(initial.copy(members = null)) }
-    var members by remember { mutableStateOf(initial.members.orEmpty().toSet()) }
-    var shared by remember { mutableStateOf(sharedKey) }
+    var filter by retain { mutableStateOf(initial.copy(members = null)) }
+    var members by retain { mutableStateOf(initial.members.orEmpty().toSet()) }
+    var shared by retain { mutableStateOf(sharedKey) }
     val pool = if (mode == PoolMode.MANUAL) CandidatePool(members = members.toList()) else filter
     val count by produceState<Int?>(null, pool) { value = engine.call { previewPool(pool, ruleId).size } }
 
@@ -239,8 +240,8 @@ fun PoolsScreen(onBack: () -> Unit) {
     val actions = rememberActions()
     val routing by engine.routing.collectAsStateWithLifecycle()
     // Which group's or pool's candidates are being edited, with its name.
-    var editing by remember { mutableStateOf<Pair<String, CandidatePool>?>(null) }
-    var naming by remember { mutableStateOf<String?>(null) }
+    var editing by retain { mutableStateOf<Pair<String, CandidatePool>?>(null) }
+    var naming by retain { mutableStateOf<String?>(null) }
     val current = routing
     val revision by engine.routingRevision.collectAsStateWithLifecycle()
     val groups by produceState(emptyList<Pair<GroupRef, CandidatePool>>(), revision) {
