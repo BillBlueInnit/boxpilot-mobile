@@ -1,0 +1,97 @@
+package io.github.billblueinnit.boxpilot
+
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.billblueinnit.boxpilot.design.R
+import io.github.billblueinnit.boxpilot.ffi.ExitPolicy
+import io.github.billblueinnit.boxpilot.ffi.MatchKind
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class JourneyTest : AppTest() {
+    @Test
+    fun aSharedLinkBecomesTheCurrentNode() {
+        waitFor(string(R.string.home_empty_title))
+        addNode()
+        open(R.string.nav_nodes)
+        tap(NODE_NAME)
+        open(R.string.nav_home)
+        waitFor(NODE_NAME)
+        compose.waitUntil(TIMEOUT) { engine.overview.value?.exit?.automatic == false }
+        assertEquals(NODE_NAME, engine.overview.value?.exit?.name)
+    }
+
+    @Test
+    fun aRuleSurvivesARestartAndANewBaseScheme() {
+        addNode()
+        open(R.string.nav_rules)
+        tap(R.string.rules_add)
+        tap(R.string.match_service)
+        tap(R.string.match_domain_suffix)
+        type(DOMAIN)
+        tap(R.string.exit_direct)
+        tap(R.string.action_save)
+        waitFor(DOMAIN)
+
+        compose.activityRule.scenario.recreate()
+        waitFor(DOMAIN)
+
+        tap(R.string.rules_base)
+        tap(R.string.profile_direct)
+        waitFor(string(R.string.profile_direct))
+        waitFor(DOMAIN)
+        val rule = runBlocking { engine.call { routing().rules.single() } }.draft
+        assertEquals(ExitPolicy.Direct, rule.exit)
+        assertEquals(MatchKind.DOMAIN_SUFFIX to DOMAIN, rule.conditions.single().let { it.kind to it.value })
+    }
+
+    @Test
+    fun aMistakeIsExplainedWhereItWasMade() {
+        addNode()
+        open(R.string.nav_rules)
+        tap(R.string.rules_add)
+        tap(R.string.match_service)
+        tap(R.string.match_domain_suffix)
+        type("not a domain")
+        tap(R.string.action_save)
+        waitFor(string(R.string.error_domain))
+        assertEquals(0, runBlocking { engine.call { routing().rules.size } })
+    }
+
+    @Test
+    fun textRulesLiveInGroups() {
+        open(R.string.nav_rules)
+        tap(R.string.rules_text)
+        tap(R.string.action_add)
+        tap(R.string.text_group_new)
+        type("Office")
+        tap(R.string.action_save)
+        waitFor("Office")
+
+        tap(R.string.action_add)
+        tap(R.string.rules_add)
+        type(DOMAIN)
+        tap(R.string.text_group)
+        // The second is the menu's; the first is the group's row on the page.
+        compose.onAllNodesWithText("Office").onLast().performClick()
+        tap(R.string.action_save)
+        waitFor(DOMAIN)
+        val group = runBlocking { engine.call { textRuleGroups().single() } }
+        assertEquals(group.id, runBlocking { engine.call { textRules().single() } }.group)
+
+        // The rule outlives its group.
+        tap("Office")
+        tap(R.string.action_delete)
+        compose.waitUntil(TIMEOUT) { runBlocking { engine.call { textRuleGroups().isEmpty() } } }
+        waitFor(DOMAIN)
+    }
+
+    private companion object {
+        const val DOMAIN = "office.example"
+    }
+}

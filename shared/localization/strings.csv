@@ -1,0 +1,526 @@
+key,en,zh-Hans,zh-Hant,ru
+app_name,BoxPilot,BoxPilot,BoxPilot,BoxPilot
+action_add,Add,添加,新增,Добавить
+action_apply,Apply,应用,套用,Применить
+action_back,Back,返回,返回,Назад
+action_cancel,Cancel,取消,取消,Отмена
+action_clear,Clear,清除,清除,Очистить
+action_close,Close,关闭,關閉,Закрыть
+action_connect,Connect,连接,連線,Подключить
+action_continue,Continue,继续,繼續,Продолжить
+action_copy,Copy,复制,複製,Копировать
+action_delete,Delete,删除,刪除,Удалить
+action_disconnect,Disconnect,断开连接,中斷連線,Отключить
+action_done,Done,完成,完成,Готово
+action_edit,Edit,编辑,編輯,Изменить
+action_more,More options,更多选项,更多選項,Другие действия
+action_open_settings,Open settings,打开设置,開啟設定,Открыть настройки
+action_reset,Reset,重置,重設,Сбросить
+action_retry,Retry,重试,重試,Повторить
+action_save,Save,保存,儲存,Сохранить
+action_select_all,Select all,全选,全選,Выбрать все
+action_share,Share,分享,分享,Поделиться
+action_update,Update,更新,更新,Обновить
+copied,Copied,已复制,已複製,Скопировано
+label_all,All,全部,全部,Все
+label_none,None,无,無,Нет
+label_off,Off,关闭,關閉,Выкл.
+label_disabled,Disabled,已停用,已停用,Отключено
+unit_ms,{0} ms,{0} ms,{0} ms,{0} мс
+unit_minutes,{0} min,{0} 分钟,{0} 分鐘,{0} мин
+unit_hours,{0} h,{0} 小时,{0} 小時,{0} ч
+unit_days,{0} d,{0} 天,{0} 天,{0} дн.
+time_just_now,Just now,刚刚,剛剛,Только что
+time_minutes_ago,{0} min ago,{0} 分钟前,{0} 分鐘前,{0} мин назад
+time_hours_ago,{0} h ago,{0} 小时前,{0} 小時前,{0} ч назад
+time_days_ago,{0} d ago,{0} 天前,{0} 天前,{0} дн. назад
+time_never,Never updated,尚未更新,尚未更新,Не обновлялось
+count_nodes,{0} node¦{0} nodes,{0} 个节点,{0} 個節點,{0} узел¦{0} узла¦{0} узлов
+count_rules,{0} rule¦{0} rules,{0} 条规则,{0} 條規則,{0} правило¦{0} правила¦{0} правил
+count_selected,{0} selected,已选择 {0} 项,已選取 {0} 項,Выбрано: {0}
+count_connections,{0} connection¦{0} connections,{0} 个连接,{0} 個連線,{0} соединение¦{0} соединения¦{0} соединений
+nav_home,Home,首页,首頁,Главная
+nav_nodes,Nodes,节点,節點,Узлы
+nav_rules,Rules,规则,規則,Правила
+nav_settings,Settings,设置,設定,Настройки
+status_connected,Connected,已连接,已連線,Подключено
+status_connecting,Connecting,正在连接,正在連線,Подключение
+status_disconnected,Not connected,未连接,未連線,Не подключено
+status_disconnecting,Disconnecting,正在断开,正在中斷,Отключение
+status_failed,Connection failed,连接失败,連線失敗,Не удалось подключиться
+status_applying,Applying changes,正在应用更改,正在套用變更,Применение изменений
+status_waiting,Waiting for a network,等待网络连接,等待網路連線,Ожидание сети
+status_revoked,The VPN was turned off in system settings or replaced by another VPN app.,VPN 已在系统设置中关闭，或被其他 VPN 应用取代。,VPN 已在系統設定中關閉，或被其他 VPN 應用程式取代。,VPN отключён в настройках системы или заменён другим приложением.
+status_permission,VPN permission is required.,需要 VPN 权限。,需要 VPN 權限。,Требуется разрешение VPN.
+notification_channel,VPN status,VPN 状态,VPN 狀態,Состояние VPN
+mode_rule,Rule,规则,規則,Правила
+mode_global,Global,全局,全域,Глобально
+mode_direct,Direct,直连,直連,Напрямую
+mode_title,Mode,运行模式,執行模式,Режим
+home_exit,Current node,当前节点,目前節點,Текущий узел
+home_exit_auto,Automatic,自动选择,自動選擇,Автовыбор
+home_exit_switch,Switch node,切换节点,切換節點,Сменить узел
+home_session,"{0} down, {1} up this session",本次下载 {0}，上传 {1},本次下載 {0}，上傳 {1},"За сеанс: ↓ {0}, ↑ {1}"
+home_download,Download,下载,下載,Загрузка
+home_upload,Upload,上传,上傳,Отдача
+home_connections,Connections,连接,連線,Соединения
+home_logs,Logs,日志,日誌,Журнал
+home_diagnostics,Diagnostics,网络诊断,網路診斷,Диагностика
+home_empty_title,Add a subscription to start,添加订阅以开始使用,新增訂閱以開始使用,Добавьте подписку
+home_empty_body,"Use the link from your provider, a QR code, or a configuration file.",可使用服务商提供的链接、二维码或配置文件。,可使用服務商提供的連結、QR 碼或設定檔。,"Подойдёт ссылка провайдера, QR-код или файл конфигурации."
+home_speed_chart,Traffic over the last minute,最近一分钟的流量,最近一分鐘的流量,Трафик за последнюю минуту
+import_title,Add,添加,新增,Добавить
+import_link,Subscription link,订阅链接,訂閱連結,Ссылка на подписку
+import_link_desc,Updates from the provider,由服务商更新节点,由服務商更新節點,Обновляется провайдером
+import_clipboard,From clipboard,从剪贴板导入,從剪貼簿匯入,Из буфера обмена
+import_clipboard_desc,"Subscription link, node links or configuration",订阅链接、节点链接或配置内容,訂閱連結、節點連結或設定內容,"Ссылка подписки, узлы или конфигурация"
+import_scan,Scan QR code,扫描二维码,掃描 QR 碼,Сканировать QR-код
+import_file,From file,从文件导入,從檔案匯入,Из файла
+import_file_desc,"Clash, sing-box or a list of node links",Clash、sing-box 或节点链接列表,Clash、sing-box 或節點連結清單,"Clash, sing-box или список ссылок"
+import_found_nodes,{0} node found¦{0} nodes found,识别到 {0} 个节点,辨識到 {0} 個節點,Найден {0} узел¦Найдено {0} узла¦Найдено {0} узлов
+import_skipped,{0} unsupported entry skipped¦{0} unsupported entries skipped,跳过 {0} 个不支持的条目,略過 {0} 個不支援的項目,Пропущена {0} запись¦Пропущено {0} записи¦Пропущено {0} записей
+import_as_local,Add to local nodes,添加到本地节点,新增至本機節點,Добавить в локальные узлы
+import_as_subscription,Save as a separate group,保存为独立分组,儲存為獨立群組,Сохранить отдельной группой
+import_unrecognized,No subscription or node was recognized.,未识别到订阅或节点。,未辨識到訂閱或節點。,Подписка или узлы не распознаны.
+import_clipboard_empty,The clipboard is empty.,剪贴板为空。,剪貼簿為空。,Буфер обмена пуст.
+import_done,Added,已添加,已新增,Добавлено
+scan_title,Scan QR code,扫描二维码,掃描 QR 碼,Сканирование QR-кода
+scan_hint,Place the code inside the frame,将二维码置于取景框内,將 QR 碼置於取景框內,Наведите рамку на код
+scan_permission,Camera access is needed to scan a QR code.,扫描二维码需要相机权限。,掃描 QR 碼需要相機權限。,Для сканирования нужен доступ к камере.
+scan_allow,Allow camera,允许使用相机,允許使用相機,Разрешить камеру
+scan_from_image,Choose image,从相册选择,從相簿選擇,Выбрать изображение
+scan_no_code,No QR code was found in the image.,图片中未识别到二维码。,圖片中未辨識到 QR 碼。,QR-код на изображении не найден.
+nodes_tab_nodes,Nodes,节点,節點,Узлы
+nodes_tab_groups,Groups,分组,群組,Группы
+groups_intro,Each group uses a node of its own or follows the current one.,每个分组可单独指定节点，也可跟随当前节点。,每個群組可單獨指定節點，也可跟隨目前節點。,"Группа использует свой узел или следует текущему."
+groups_empty_title,No independent groups,暂无独立分组,暫無獨立群組,Нет отдельных групп
+groups_empty_body,"Turn on “Independent group” for a rule set, or use a base scheme that includes them.",为规则集开启“独立分组”，或选用包含独立分组的基础方案。,為規則集開啟「獨立群組」，或選用包含獨立群組的基礎方案。,Включите «Отдельная группа» в наборе правил или выберите схему с группами.
+group_manual,Manual,手动选择,手動選擇,Вручную
+group_manual_desc,Keeps the node you choose,始终使用所选节点,始終使用所選節點,Использует выбранный узел
+group_members_auto,Nodes left unchecked are not used by this group.,未勾选的节点不参与此分组的自动选择。,未勾選的節點不參與此群組的自動選擇。,Узлы без отметки не используются этой группой.
+groups_by_source,By source,按来源,依來源,По источнику
+groups_by_source_desc,Used by rules whose exit is the subscription itself.,供以订阅为出口的规则使用。,供以訂閱為出口的規則使用。,Для правил с выходом на саму подписку.
+nodes_tab_subscriptions,Subscriptions,订阅,訂閱,Подписки
+nodes_search,Search nodes,搜索节点,搜尋節點,Поиск узлов
+nodes_auto,Automatic,自动选择,自動選擇,Автовыбор
+nodes_auto_current,Using {0},当前使用 {0},目前使用 {0},Сейчас: {0}
+nodes_filter,Filter,筛选,篩選,Фильтр
+nodes_filter_region,Region,地区,地區,Регион
+nodes_filter_source,Source,来源,來源,Источник
+nodes_filter_protocol,Protocol,协议,協定,Протокол
+nodes_filter_label,Label,标签,標籤,Метка
+nodes_filter_latency,Maximum latency,延迟上限,延遲上限,Максимальная задержка
+nodes_filter_speed,Minimum speed,最低速度,最低速度,Минимальная скорость
+nodes_filter_favorites,Favorites,收藏,收藏,Избранное
+nodes_filter_reachable,Available only,仅可用,僅可用,Только доступные
+nodes_filter_reset,Reset filters,清除筛选,清除篩選,Сбросить фильтры
+nodes_sort,Sort,排序,排序,Сортировка
+nodes_sort_source,Default order,默认顺序,預設順序,По умолчанию
+nodes_sort_name,Name,名称,名稱,По имени
+nodes_sort_latency,Latency,延迟,延遲,По задержке
+nodes_sort_speed,Download speed,下载速度,下載速度,По скорости
+nodes_test_latency,Test latency,测试延迟,測試延遲,Проверить задержку
+nodes_test_real,Test real latency,测试真实延迟,測試真實延遲,Реальная задержка
+nodes_test_speed,Test download speed,测试下载速度,測試下載速度,Проверить скорость
+nodes_test_cancel,Stop speed test,停止测速,停止測速,Остановить проверку
+nodes_test_needs_connection,Connect first to run tests.,连接后才能进行测试。,連線後才能進行測試。,Для проверки нужно подключение.
+nodes_speed_data,Each node uses about 12 MB of data.,每个节点约消耗 12 MB 流量。,每個節點約消耗 12 MB 流量。,Около 12 МБ трафика на узел.
+nodes_empty_title,No nodes,暂无节点,暫無節點,Нет узлов
+nodes_empty_body,Add a subscription or a single node.,添加订阅或单个节点。,新增訂閱或單一節點。,Добавьте подписку или отдельный узел.
+nodes_no_match,No matching nodes,没有符合条件的节点,沒有符合條件的節點,Нет подходящих узлов
+nodes_local,Local nodes,本地节点,本機節點,Локальные узлы
+nodes_unreachable,Timeout,超时,逾時,Тайм-аут
+nodes_testing,Testing,测试中,測試中,Проверка
+nodes_multi_select,Select multiple,多选,多選,Выбрать несколько
+nodes_favorite_add,Add to favorites,收藏,加入收藏,В избранное
+nodes_favorite_remove,Remove from favorites,取消收藏,取消收藏,Убрать из избранного
+nodes_use,Use this node,使用此节点,使用此節點,Использовать узел
+nodes_share,Share node links,分享节点链接,分享節點連結,Поделиться ссылками на узлы
+nodes_share_qr,Show QR code,显示二维码,顯示 QR 碼,Показать QR-код
+nodes_copy_link,Copy link,复制链接,複製連結,Копировать ссылку
+nodes_share_warning,The link contains the credentials of this node.,链接包含此节点的连接凭据。,連結包含此節點的連線憑證。,Ссылка содержит учётные данные узла.
+nodes_delete_local,Delete the selected local nodes?,删除所选的本地节点？,刪除所選的本機節點？,Удалить выбранные локальные узлы?
+nodes_labels,Labels,标签,標籤,Метки
+nodes_label_new,New label,新标签,新標籤,Новая метка
+node_server,Server,服务器,伺服器,Сервер
+node_protocol,Protocol,协议,協定,Протокол
+node_source,Source,来源,來源,Источник
+node_region,Region,地区,地區,Регион
+node_region_name,From the node name,依据节点名称,依據節點名稱,По имени узла
+node_region_server,From the server address,依据服务器地址,依據伺服器位址,По адресу сервера
+node_region_exit,"Measured at the exit, {0}",出口实测，{0},出口實測，{0},"Измерено на выходе, {0}"
+node_latency,Latency,延迟,延遲,Задержка
+node_real_latency,Real latency,真实延迟,真實延遲,Реальная задержка
+node_speed,Download speed,下载速度,下載速度,Скорость загрузки
+node_scope,Usage scope,使用范围,使用範圍,Область использования
+scope_shared,Shared,共享,共享,Общий
+scope_shared_desc,Available to every rule and group,可用于所有规则和分组,可用於所有規則和群組,Доступен всем правилам и группам
+scope_manual,Manual only,仅手动使用,僅手動使用,Только вручную
+scope_manual_desc,"Excluded from automatic selection, including groups added later",不参与任何自动选择，包括以后新增的分组,不參與任何自動選擇，包括日後新增的群組,"Не участвует в автовыборе, включая новые группы"
+scope_groups,Specific groups,指定分组,指定群組,Выбранные группы
+scope_groups_desc,Only the selected groups may pick this node,仅所选分组可自动选用,僅所選群組可自動選用,Только выбранные группы
+scope_dedicated,Dedicated,专用,專用,Выделенный
+scope_dedicated_desc,Reserved by the rule “{0}”,由规则“{0}”专用,由規則「{0}」專用,Закреплён за правилом «{0}»
+scope_main_group,Main automatic selection,主自动选择,主自動選擇,Основной автовыбор
+strategy_title,Selection strategy,选择策略,選擇策略,Стратегия выбора
+strategy_quickest,Lowest latency,延迟最低,延遲最低,Минимальная задержка
+strategy_quickest_desc,Switches when another node is clearly faster,其他节点明显更快时切换,其他節點明顯更快時切換,Переключается на заметно более быстрый узел
+strategy_steady,Stable,稳定优先,穩定優先,Стабильность
+strategy_steady_desc,Stays until the node fails or falls far behind,节点失效或明显变慢时才切换,節點失效或明顯變慢時才切換,Меняет узел только при сбое
+strategy_ordered,In order,按顺序,依順序,По порядку
+strategy_ordered_desc,First available node in the list,使用列表中首个可用节点,使用清單中首個可用節點,Первый доступный узел списка
+strategy_bandwidth,Highest bandwidth,带宽最高,頻寬最高,Максимальная скорость
+strategy_bandwidth_desc,"Runs a speed test every 6 hours, about 25 MB each",每 6 小时测速一次，约消耗 25 MB,每 6 小時測速一次，約消耗 25 MB,"Проверка каждые 6 часов, около 25 МБ"
+strategy_region,Preferred region,优先地区,優先地區,Предпочтительный регион
+strategy_region_any,Any region,不限地区,不限地區,Любой регион
+sub_empty_title,No subscriptions,暂无订阅,暫無訂閱,Нет подписок
+sub_new,New subscription,新建订阅,新增訂閱,Новая подписка
+sub_edit,Edit subscription,编辑订阅,編輯訂閱,Изменить подписку
+sub_url,Link,链接,連結,Ссылка
+sub_name,Name,名称,名稱,Название
+sub_name_hint,From the provider if empty,留空则使用服务商提供的名称,留空則使用服務商提供的名稱,Если пусто — от провайдера
+sub_auto_update,Update automatically,自动更新,自動更新,Автообновление
+sub_interval,Update interval,更新间隔,更新間隔,Интервал обновления
+sub_update_on_start,Update on launch,启动时更新,啟動時更新,Обновлять при запуске
+sub_route,Update through,更新方式,更新方式,Обновлять через
+sub_route_auto,"Proxy, then direct",优先代理，失败后直连,優先代理，失敗後直連,"Прокси, затем напрямую"
+sub_route_direct,Direct,直连,直連,Напрямую
+sub_route_proxy,Proxy,代理,代理,Прокси
+sub_advanced,Advanced,高级,進階,Дополнительно
+sub_user_agent,User agent,User-Agent,User-Agent,User-Agent
+sub_include,Keep nodes matching,仅保留匹配的节点,僅保留符合的節點,Оставить узлы
+sub_exclude,Remove nodes matching,移除匹配的节点,移除符合的節點,Убрать узлы
+sub_regex_hint,Regular expression,正则表达式,正規表示式,Регулярное выражение
+sub_updating,Updating,正在更新,正在更新,Обновление
+sub_update_all,Update all,全部更新,全部更新,Обновить все
+sub_delete_title,Delete “{0}”?,删除“{0}”？,刪除「{0}」？,Удалить «{0}»?
+sub_delete_body,Its nodes are removed. Rules bound to them stop matching a node.,其中的节点将一并移除，绑定这些节点的规则将失去出口。,其中的節點將一併移除，綁定這些節點的規則將失去出口。,"Узлы будут удалены, а связанные с ними правила останутся без выхода."
+sub_quota,{0} of {1} used,已用 {0}，共 {1},已用 {0}，共 {1},{0} из {1}
+sub_expires,Expires {0},{0} 到期,{0} 到期,До {0}
+sub_expired,Expired {0},已于 {0} 到期,已於 {0} 到期,Истекла {0}
+sub_last_error,Update failed. The previous nodes are kept.,更新失败，已保留上一次的节点。,更新失敗，已保留上一次的節點。,Обновить не удалось. Прежние узлы сохранены.
+sub_web_page,Provider website,服务商网站,服務商網站,Сайт провайдера
+sub_enable,Enable,启用,啟用,Включить
+sub_disable,Disable,停用,停用,Отключить
+sub_move_up,Move up,上移,上移,Выше
+sub_move_down,Move down,下移,下移,Ниже
+rules_base,Base scheme,基础方案,基礎方案,Базовая схема
+rules_base_custom,Customized,自定义,自訂,Изменена
+rules_base_keep,"Your rules, node bindings and rule sets are kept.",自定义规则、节点绑定和手动添加的规则集会保留。,自訂規則、節點綁定和手動新增的規則集會保留。,"Ваши правила, привязки узлов и наборы правил сохранятся."
+profile_daily,Recommended,日常推荐,日常推薦,Рекомендуемая
+profile_daily_desc,"Mainland China direct, AI and YouTube in groups of their own, ads blocked",中国大陆直连，AI 与 YouTube 使用独立分组，拦截广告,中國大陸直連，AI 與 YouTube 使用獨立群組，攔截廣告,"Китай напрямую, ИИ и YouTube отдельно, реклама блокируется"
+profile_minimal,Bypass mainland China,极简绕过大陆,極簡繞過大陸,Обход Китая
+profile_minimal_desc,"Mainland China direct, everything else through the current node",中国大陆直连，其余经当前节点,中國大陸直連，其餘經目前節點,"Китай напрямую, остальное через узел"
+profile_streaming,Streaming and gaming,流媒体与游戏,串流與遊戲,Стриминг и игры
+profile_streaming_desc,"Separate groups for Netflix, Disney+, YouTube, TikTok and AI",Netflix、Disney+、YouTube、TikTok 与 AI 使用独立分组,Netflix、Disney+、YouTube、TikTok 與 AI 使用獨立群組,"Отдельные группы для Netflix, Disney+, YouTube, TikTok и ИИ"
+profile_direct,Direct first,直连优先,直連優先,Сначала напрямую
+profile_direct_desc,"Direct by default, common overseas services through the proxy",默认直连，常用海外服务经代理,預設直連，常用海外服務經代理,"По умолчанию напрямую, зарубежные сервисы через прокси"
+rules_default_exit,Default exit,默认出口,預設出口,Выход по умолчанию
+rules_default_exit_desc,For traffic no rule matches,用于未匹配任何规则的流量,用於未符合任何規則的流量,Для трафика без правила
+rules_default_proxy,Current node,当前节点,目前節點,Текущий узел
+rules_default_direct,Direct,直连,直連,Напрямую
+rules_custom,Custom rules,自定义规则,自訂規則,Свои правила
+rules_custom_order,"Matched from top to bottom, before the base scheme",自上而下匹配，优先于基础方案,由上而下比對，優先於基礎方案,"Сверху вниз, раньше базовой схемы"
+rules_custom_empty,"Send a service, domain or address through the exit you choose.",为指定的服务、域名或地址设置出口。,為指定的服務、網域或位址設定出口。,"Задайте выход для сервиса, домена или адреса."
+rules_add,Add rule,添加规则,新增規則,Добавить правило
+rules_reorder_hint,Drag to change priority,拖动以调整优先级,拖曳以調整優先順序,"Перетащите, чтобы изменить приоритет"
+rules_mode_note,Rules apply in Rule mode only.,规则仅在规则模式下生效。,規則僅在規則模式下生效。,Правила действуют только в режиме «Правила».
+rules_more,More,更多,更多,Дополнительно
+rules_bypass_china,Mainland China direct,中国大陆直连,中國大陸直連,Китай напрямую
+rules_block_ads,Block ads,拦截广告,攔截廣告,Блокировать рекламу
+rules_sets,Rule sets,规则集,規則集,Наборы правил
+rules_sets_summary,{0} of {1} enabled,已启用 {0}/{1},已啟用 {0}/{1},Включено {0} из {1}
+rules_text,Text rules,文本规则,文字規則,Текстовые правила
+rules_pools,Node pools,节点池,節點池,Пулы узлов
+rules_groups,Group candidates,分组候选节点,群組候選節點,Кандидаты групп
+rules_test,Route test,路由测试,路由測試,Проверка маршрута
+rule_new,New rule,新建规则,新增規則,Новое правило
+rule_edit,Edit rule,编辑规则,編輯規則,Изменить правило
+rule_match,Match conditions,匹配条件,符合條件,Условия
+rule_condition_add,Add condition,添加条件,新增條件,Добавить условие
+rule_condition_remove,Remove condition,移除条件,移除條件,Убрать условие
+rule_match_all,Match all,全部满足,全部符合,Все условия
+rule_match_any,Match any,任一满足,任一符合,Любое условие
+rule_exit,Exit policy,出口策略,出口策略,Выход
+exit_proxy,Current node,当前节点,目前節點,Текущий узел
+exit_proxy_desc,Follows the node selected on Home,跟随首页所选节点,跟隨首頁所選節點,Как на главном экране
+exit_node,Specific node,指定节点,指定節點,Определённый узел
+exit_node_choose,Choose a node,选择节点,選擇節點,Выбрать узел
+exit_auto,Automatic selection,自动选择,自動選擇,Автовыбор
+exit_auto_desc,Picks from the candidate nodes,从候选节点中选择,從候選節點中選擇,Из узлов-кандидатов
+exit_group,Rule group,规则分组,規則群組,Группа правил
+exit_direct,Direct,直连,直連,Напрямую
+exit_direct_desc,Without a proxy,不经过代理,不經過代理,Без прокси
+exit_block,Block,阻止,封鎖,Блокировать
+exit_block_desc,Refuses the connection,拒绝连接,拒絕連線,Отклоняет соединение
+rule_dedicated,Dedicated node,专用节点,專用節點,Выделенный узел
+rule_dedicated_desc,"Removed from other rules, groups, automatic selection and the default exit",从其他规则、分组、自动选择和默认出口中排除,從其他規則、群組、自動選擇和預設出口中排除,"Исключается из остальных правил, групп, автовыбора и выхода по умолчанию"
+rule_candidates,Candidate nodes,候选节点,候選節點,Узлы-кандидаты
+rule_candidates_all,All nodes,全部节点,全部節點,Все узлы
+rule_failure,Failure policy,故障策略,故障策略,При сбое
+failure_block,Block,阻止连接,封鎖連線,Блокировать
+failure_block_desc,Never uses another node,不使用其他节点,不使用其他節點,Другой узел не используется
+failure_default,Use the default exit,改用默认出口,改用預設出口,Выход по умолчанию
+failure_default_desc,Until the exit is available again,直到出口恢复可用,直到出口恢復可用,Пока выход не восстановится
+failure_direct,Go direct,改为直连,改為直連,Напрямую
+failure_direct_desc,Exposes your address to the destination,目标将获知本机地址,目標將得知本機位址,Адрес устройства станет виден
+rule_enabled,Enabled,启用规则,啟用規則,Включено
+rule_disabled_reserved,A disabled rule still reserves its dedicated node.,停用后，专用节点仍保持专用。,停用後，專用節點仍保持專用。,Отключённое правило сохраняет выделенный узел.
+rule_delete_title,Delete this rule?,删除此规则？,刪除此規則？,Удалить правило?
+rule_missing_node,The node no longer exists. Matching connections are blocked.,节点已不存在，匹配的连接将被阻止。,節點已不存在，符合的連線將被封鎖。,Узел удалён. Соединения блокируются.
+rule_no_candidates,No candidate node is available,没有可用的候选节点,沒有可用的候選節點,Нет доступных кандидатов
+rule_failed_over,The exit is unavailable. The failure policy is in effect.,出口不可用，正在执行故障策略。,出口無法使用，正在執行故障策略。,"Выход недоступен, действует резервный."
+rule_text_note,"Saved as a text rule: one condition, matched after the custom rules.",将保存为文本规则：仅支持单个条件，在自定义规则之后匹配。,將儲存為文字規則：僅支援單一條件，在自訂規則之後比對。,"Сохранится как текстовое правило: одно условие, после своих правил."
+match_service,Service,常用服务,常用服務,Сервис
+match_domain_suffix,Domain suffix,域名后缀,網域後綴,Суффикс домена
+match_domain,Exact domain,精确域名,精確網域,Точный домен
+match_domain_keyword,Domain keyword,域名关键词,網域關鍵字,Слово в домене
+match_address,IP or CIDR,IP 或网段,IP 或網段,IP или подсеть
+match_port,Destination port,目标端口,目標連接埠,Порт назначения
+match_app,App,应用,應用程式,Приложение
+match_domain_regex,Domain regular expression,域名正则表达式,網域正規表示式,Регулярное выражение
+match_geosite,GeoSite category,GeoSite 分类,GeoSite 分類,Категория GeoSite
+match_geoip,GeoIP region,GeoIP 地区,GeoIP 地區,Регион GeoIP
+match_source,Source address,来源地址,來源位址,Адрес источника
+match_network,Network protocol,网络协议,網路協定,Сетевой протокол
+match_process,Process name,进程名称,處理程序名稱,Имя процесса
+match_process_path,Process path,进程路径,處理程序路徑,Путь процесса
+match_rule_set,Rule set,规则集,規則集,Набор правил
+match_more_kinds,More types,更多类型,更多類型,Другие типы
+match_values_hint,Separate several values with commas,多个值以逗号分隔,多個值以逗號分隔,Несколько значений через запятую
+match_choose_service,Choose a service,选择服务,選擇服務,Выбрать сервис
+match_choose_app,Choose an app,选择应用,選擇應用程式,Выбрать приложение
+pool_title,Candidate nodes,候选节点,候選節點,Узлы-кандидаты
+pool_filter_mode,By condition,按条件,依條件,По условиям
+pool_filter_desc,New nodes that match are included automatically,符合条件的新节点会自动加入,符合條件的新節點會自動加入,Новые подходящие узлы добавляются сами
+pool_manual_mode,Specific nodes,指定成员,指定成員,Вручную
+pool_keyword,Name contains,名称包含,名稱包含,Имя содержит
+pool_count,{0} candidate¦{0} candidates,{0} 个候选节点,{0} 個候選節點,{0} кандидат¦{0} кандидата¦{0} кандидатов
+pool_none,No node matches. Matching connections would be blocked.,没有符合条件的节点，匹配的连接将被阻止。,沒有符合條件的節點，符合的連線將被封鎖。,"Нет подходящих узлов, соединения будут блокироваться."
+pool_save_shared,Save as a shared pool,保存为共享节点池,儲存為共享節點池,Сохранить как общий пул
+pool_shared,Shared pool,共享节点池,共享節點池,Общий пул
+pool_name,Pool name,节点池名称,節點池名稱,Название пула
+pool_used_by,Used by {0} rule¦Used by {0} rules,{0} 条规则使用,{0} 條規則使用,Используется {0} правилом¦Используется {0} правилами¦Используется {0} правилами
+pool_empty,Save the candidates of a rule as a pool to use them in other rules.,在规则中将候选节点保存为节点池，即可在其他规则中复用。,在規則中將候選節點儲存為節點池，即可在其他規則中重複使用。,"Сохраните кандидатов правила как пул, чтобы использовать их в других правилах."
+sets_library,Service library,服务库,服務庫,Библиотека сервисов
+sets_mine,Rule sets,规则集,規則集,Наборы правил
+sets_order,"Matched in order, after the custom and text rules",按顺序匹配，位于自定义规则与文本规则之后,依順序比對，位於自訂規則與文字規則之後,"По порядку, после своих и текстовых правил"
+sets_empty,No rule sets,暂无规则集,暫無規則集,Нет наборов
+sets_add_link,Add from link,从链接添加,從連結新增,Добавить по ссылке
+sets_add_file,Add from file,从文件添加,從檔案新增,Добавить из файла
+sets_import_acl,Import ACL4SSR,导入 ACL4SSR,匯入 ACL4SSR,Импорт ACL4SSR
+sets_import_acl_desc,Link or content of an .ini template. Imported rule sets start disabled.,.ini 模板的链接或内容。导入的规则集默认停用。,.ini 範本的連結或內容。匯入的規則集預設停用。,Ссылка или текст шаблона .ini. Импортированные наборы отключены.
+sets_imported,{0} rule set imported¦{0} rule sets imported,已导入 {0} 个规则集,已匯入 {0} 個規則集,Импортирован {0} набор¦Импортировано {0} набора¦Импортировано {0} наборов
+sets_new,New rule set,新建规则集,新增規則集,Новый набор
+sets_edit,Edit rule set,编辑规则集,編輯規則集,Изменить набор
+sets_source,Link,链接,連結,Ссылка
+sets_format,Format,格式,格式,Формат
+sets_format_auto,Detect automatically,自动识别,自動辨識,Определять автоматически
+sets_target,Exit policy,出口策略,出口策略,Выход
+sets_own_group,Independent group,独立分组,獨立群組,Отдельная группа
+sets_own_group_desc,Choose its node separately,单独选择节点,單獨選擇節點,Узел выбирается отдельно
+sets_edit_content,Edit content,编辑内容,編輯內容,Изменить содержимое
+sets_update_all,Update all,全部更新,全部更新,Обновить все
+sets_delete_title,Delete “{0}”?,删除“{0}”？,刪除「{0}」？,Удалить «{0}»?
+category_ai,AI and development,AI 与开发,AI 與開發,ИИ и разработка
+category_streaming,Streaming,流媒体,串流媒體,Стриминг
+category_social,Social and gaming,社交与游戏,社群與遊戲,Общение и игры
+category_domestic,Mainland China,国内平台,國內平台,Китайские сервисы
+category_general,General,通用,通用,Общие
+text_order,Matched after the custom rules.,在自定义规则之后匹配。,在自訂規則之後比對。,Проверяются после своих правил.
+text_edit_source,Edit as text,以文本编辑,以文字編輯,Править текстом
+text_format_hint,"One rule per line: TYPE,VALUE,EXIT","每行一条：类型,值,出口","每行一條：類型,值,出口","По одному в строке: ТИП,ЗНАЧЕНИЕ,ВЫХОД"
+text_group,Group,所属分组,所屬群組,Группа
+text_group_new,New group,新建分组,新增群組,Новая группа
+text_group_edit,Edit group,编辑分组,編輯群組,Изменить группу
+text_group_delete_note,"Deleting the group keeps its rules.",删除分组会保留其中的规则。,刪除群組會保留其中的規則。,При удалении группы её правила остаются.
+text_empty,No text rules,暂无文本规则,暫無文字規則,Нет текстовых правил
+text_discard_title,Discard changes?,放弃更改？,捨棄變更？,Отменить изменения?
+text_discard,Discard,放弃,捨棄,Не сохранять
+test_input,"Domain, address or URL",域名、IP 或网址,網域、IP 或網址,"Домен, адрес или URL"
+test_app,App,应用,應用程式,Приложение
+test_app_any,Any app,不限应用,不限應用程式,Любое приложение
+test_run,Test,测试,測試,Проверить
+test_intro,Shows which rule applies to a connection and which node it uses. Nothing is sent.,查看连接命中的规则与使用的节点，不会发送任何流量。,查看連線符合的規則與使用的節點，不會傳送任何流量。,Показывает правило и узел для соединения. Трафик не отправляется.
+test_result_node,Through {0},经由 {0},經由 {0},Через {0}
+test_result_direct,Direct,直连,直連,Напрямую
+test_result_block,Blocked,已阻止,已封鎖,Заблокировано
+test_result_proxy,Through the current node,经由当前节点,經由目前節點,Через текущий узел
+test_matched,Matched rule,命中规则,符合的規則,Сработавшее правило
+test_group,Node group,节点组,節點群組,Группа узлов
+test_node,Node,节点,節點,Узел
+test_overridden,Overridden by the matched rule,被更高优先级覆盖,被更高優先順序覆蓋,Перекрыто этим правилом
+test_candidates,Candidate nodes,候选节点,候選節點,Узлы-кандидаты
+test_excluded,Excluded nodes,已排除的节点,已排除的節點,Исключённые узлы
+test_approximate,"Estimated from sample domains, because some rule sets are binary.",部分规则集为二进制格式，结果依据示例域名推断。,部分規則集為二進位格式，結果依據範例網域推斷。,Оценка по примерам доменов: часть наборов двоичная.
+test_failover_active,The failure policy is in effect,正在执行故障策略,正在執行故障策略,Действует резервный выход
+layer_private,Private network,局域网地址,區域網路位址,Локальная сеть
+layer_rule,Custom rule,自定义规则,自訂規則,Своё правило
+layer_text,"Text rule, line {0}",文本规则，第 {0} 行,文字規則，第 {0} 行,"Текстовое правило, строка {0}"
+layer_group,Text rule group: {0},文本规则分组：{0},文字規則群組：{0},Группа правил: {0}
+layer_rule_set,Rule set: {0},规则集：{0},規則集：{0},Набор: {0}
+layer_ads,Ad blocking,广告拦截,廣告攔截,Блокировка рекламы
+layer_china,Mainland China direct,中国大陆直连,中國大陸直連,Китай напрямую
+layer_default,Default exit,默认出口,預設出口,Выход по умолчанию
+verdict_selected,In use,使用中,使用中,Используется
+verdict_eligible,Available,可用,可用,Доступен
+verdict_reserved,Dedicated to “{0}”,“{0}”专用,「{0}」專用,Выделен для «{0}»
+verdict_outside,Outside the candidate range,不在候选范围内,不在候選範圍內,Вне списка кандидатов
+verdict_excluded,Excluded by its usage scope,使用范围限制,使用範圍限制,Исключён областью использования
+verdict_unreachable,Last test timed out,最近一次测试超时,最近一次測試逾時,Не ответил на проверку
+conn_empty,No active connections,暂无活动连接,暫無使用中的連線,Нет активных соединений
+conn_not_connected,Connect to see live connections.,连接后可查看实时连接。,連線後可查看即時連線。,"Подключитесь, чтобы увидеть соединения."
+conn_search,Search connections,搜索连接,搜尋連線,Поиск соединений
+conn_close_all,Close all,全部关闭,全部關閉,Закрыть все
+conn_close_all_title,Close all connections?,关闭全部连接？,關閉全部連線？,Закрыть все соединения?
+conn_close_all_body,Apps reconnect on their own when needed.,应用会在需要时自动重新连接。,應用程式會在需要時自動重新連線。,Приложения подключатся снова сами.
+conn_sort_time,Newest first,最新优先,最新優先,Сначала новые
+conn_sort_speed,Current speed,当前速度,目前速度,По скорости
+conn_sort_total,Total traffic,累计流量,累計流量,По объёму
+conn_address,Address,地址,位址,Адрес
+conn_app,App,应用,應用程式,Приложение
+conn_rule,Rule,规则,規則,Правило
+conn_chain,Route,链路,鏈路,Маршрут
+conn_duration,Duration,持续时间,持續時間,Длительность
+conn_traffic,Traffic,流量,流量,Трафик
+conn_close,Close connection,关闭连接,關閉連線,Закрыть соединение
+logs_empty,No log entries,暂无日志,暫無日誌,Журнал пуст
+logs_search,Search logs,搜索日志,搜尋日誌,Поиск в журнале
+logs_level,Level,级别,層級,Уровень
+level_debug,Debug,调试,偵錯,Отладка
+level_info,Info,信息,資訊,Сведения
+level_warning,Warning,警告,警告,Предупреждения
+level_error,Error,错误,錯誤,Ошибки
+logs_record_off,Log recording is off. Only errors that end a connection are kept.,日志记录已关闭，仅保留导致连接中断的错误。,日誌記錄已關閉，僅保留導致連線中斷的錯誤。,Запись журнала отключена.
+logs_latest,Latest,最新,最新,К последним
+diag_run,Run again,重新诊断,重新診斷,Повторить
+diag_network,Network,网络连接,網路連線,Сеть
+diag_dns,DNS,DNS 解析,DNS 解析,DNS
+diag_core,Core,内核,核心,Ядро
+diag_proxy,Proxy,代理连接,代理連線,Прокси
+diag_exit,Exit address,出口地址,出口位址,Адрес выхода
+diag_skipped,Needs a connection,需要先连接,需要先連線,Нужно подключение
+diag_failed_network,"Check Wi-Fi or mobile data. If other apps are online, restart the phone.",请检查 Wi-Fi 或移动数据。如其他应用网络正常，请重启手机。,請檢查 Wi-Fi 或行動數據。如其他應用程式網路正常，請重新啟動手機。,"Проверьте Wi-Fi или мобильную сеть. Если другие приложения работают, перезагрузите телефон."
+diag_failed_dns,Names cannot be resolved. Check the DNS settings.,无法解析域名，请检查 DNS 设置。,無法解析網域，請檢查 DNS 設定。,Имена не разрешаются. Проверьте настройки DNS.
+diag_failed_proxy,The current node does not respond. Choose another node.,当前节点无响应，请切换节点。,目前節點無回應，請切換節點。,Узел не отвечает. Выберите другой.
+set_connection,Connection,连接,連線,Подключение
+set_on_launch,Connect on launch,启动时连接,啟動時連線,Подключаться при запуске
+set_always_on,Always-on VPN,始终开启的 VPN,永遠開啟的 VPN,Постоянная VPN
+set_always_on_desc,Reconnects after a restart. Set in system settings.,重启后自动连接，在系统设置中开启。,重新啟動後自動連線，在系統設定中開啟。,"Подключение после перезагрузки, в настройках системы."
+set_per_app,Per-app routing,分应用代理,個別應用程式代理,Выбор приложений
+set_per_app_all,All apps,全部应用,全部應用程式,Все приложения
+set_per_app_include,Only selected apps,仅所选应用,僅所選應用程式,Только выбранные
+set_per_app_exclude,All except selected apps,排除所选应用,排除所選應用程式,"Все, кроме выбранных"
+set_per_app_include_desc,Other apps do not use the VPN,其他应用不使用 VPN,其他應用程式不使用 VPN,Остальные не используют VPN
+set_per_app_exclude_desc,Selected apps do not use the VPN,所选应用不使用 VPN,所選應用程式不使用 VPN,Выбранные не используют VPN
+set_per_app_applied,Changes apply when you leave this page.,离开此页后生效。,離開此頁後生效。,Изменения применяются после выхода с этой страницы.
+set_per_app_search,Search apps,搜索应用,搜尋應用程式,Поиск приложений
+set_per_app_count,{0} app¦{0} apps,{0} 个应用,{0} 個應用程式,{0} приложение¦{0} приложения¦{0} приложений
+set_network,Network and DNS,网络与 DNS,網路與 DNS,Сеть и DNS
+set_dns_remote,Proxy DNS,代理 DNS,代理 DNS,DNS для прокси
+set_dns_remote_desc,Resolves domains sent through the proxy,解析经代理访问的域名,解析經代理存取的網域,Для доменов через прокси
+set_dns_direct,Direct DNS,直连 DNS,直連 DNS,DNS для прямых
+set_dns_direct_desc,Resolves domains that go direct,解析直连访问的域名,解析直連存取的網域,Для доменов напрямую
+set_fake_ip,FakeIP,FakeIP,FakeIP,FakeIP
+set_fake_ip_desc,Answers DNS locally for a faster first connection,在本地应答 DNS，加快首次连接,在本機回應 DNS，加快首次連線,"Отвечает на DNS локально, ускоряя подключение"
+set_ipv6,IPv6,IPv6,IPv6,IPv6
+set_ipv6_desc,Requires nodes with IPv6 support,需要节点支持 IPv6,需要節點支援 IPv6,Нужны узлы с поддержкой IPv6
+set_udp,Proxy UDP,代理 UDP,代理 UDP,UDP через прокси
+set_udp_desc,Used by calls and games. Direct when off.,用于通话和游戏，关闭后直连。,用於通話和遊戲，關閉後直連。,Звонки и игры. Если выключено — напрямую.
+set_quic,Block QUIC,阻止 QUIC,封鎖 QUIC,Блокировать QUIC
+set_quic_desc,Apps fall back to TCP,应用将回退至 TCP,應用程式將退回 TCP,Приложения перейдут на TCP
+set_lan,Allow LAN access,允许局域网访问,允許區域網路存取,Доступ из локальной сети
+set_lan_desc,Devices on this network can use port {0},同一网络中的设备可使用端口 {0},同一網路中的裝置可使用連接埠 {0},Устройства в сети могут использовать порт {0}
+set_port,Local proxy port,本地代理端口,本機代理連接埠,Порт локального прокси
+set_stack,Network stack,网络栈,網路堆疊,Сетевой стек
+set_mtu,MTU,MTU,MTU,MTU
+set_tests,Node testing,节点测试,節點測試,Проверка узлов
+set_auto_test,Test all nodes periodically,定期测试全部节点,定期測試全部節點,Периодически проверять все узлы
+set_auto_test_desc,"When off, only candidate nodes are tested",关闭后仅测试候选节点,關閉後僅測試候選節點,Если выключено — только кандидаты
+set_test_interval,Test interval,测试间隔,測試間隔,Интервал проверки
+set_test_url,Test address,测试地址,測試位址,Адрес проверки
+set_subscriptions,Subscription defaults,订阅默认设置,訂閱預設設定,Подписки по умолчанию
+set_sub_timeout,Timeout,超时时间,逾時時間,Тайм-аут
+set_group_network,Network,网络,網路,Сеть
+set_sources_page,Subscriptions and rule sources,订阅与规则源,訂閱與規則來源,Подписки и источники правил
+set_sources_proxy,Download through the proxy,经代理下载,經代理下載,Загружать через прокси
+set_github_mirror,GitHub mirror,GitHub 镜像,GitHub 鏡像,Зеркало GitHub
+set_geosite,GeoSite address,GeoSite 地址,GeoSite 位址,Адрес GeoSite
+set_geoip,GeoIP address,GeoIP 地址,GeoIP 位址,Адрес GeoIP
+set_appearance,Appearance,外观,外觀,Оформление
+set_theme,Theme,主题,主題,Тема
+set_theme_system,System,跟随系统,跟隨系統,Системная
+set_theme_light,Light,浅色,淺色,Светлая
+set_theme_dark,Dark,深色,深色,Тёмная
+set_color,Color,颜色,顏色,Цвет
+set_color_wallpaper,Wallpaper,壁纸取色,桌布取色,Обои
+set_color_brand,BoxPilot,BoxPilot,BoxPilot,BoxPilot
+set_color_teal,Teal,青色,青色,Бирюзовый
+set_color_green,Green,绿色,綠色,Зелёный
+set_color_amber,Amber,琥珀,琥珀,Янтарный
+set_color_rose,Rose,玫红,玫瑰紅,Розовый
+set_language,Language,语言,語言,Язык
+set_language_system,System default,跟随系统,跟隨系統,Как в системе
+set_logging,Logging,日志,日誌,Журнал
+set_record_logs,Record logs,记录日志,記錄日誌,Вести журнал
+set_data,Data,数据,資料,Данные
+set_backup,Back up,备份,備份,Создать копию
+set_backup_desc,"Settings, subscriptions and rules in one file",将设置、订阅和规则保存为一个文件,將設定、訂閱和規則儲存為一個檔案,"Настройки, подписки и правила в одном файле"
+set_backup_warning,The file contains subscription links and node credentials without encryption. Keep it private.,文件包含订阅链接和节点凭据，且未加密，请妥善保管。,檔案包含訂閱連結和節點憑證，且未加密，請妥善保管。,Файл содержит ссылки и учётные данные без шифрования. Храните его в секрете.
+set_backup_done,Backup saved,备份已保存,備份已儲存,Копия сохранена
+set_restore,Restore,恢复,還原,Восстановить
+set_restore_desc,Replaces the current data,将替换当前数据,將取代目前資料,Заменит текущие данные
+set_restore_title,Restore this backup?,恢复此备份？,還原此備份？,Восстановить копию?
+set_restore_body,"Current settings, subscriptions and rules are replaced, and the connection ends.",当前的设置、订阅和规则将被替换，连接将断开。,目前的設定、訂閱和規則將被取代，連線將中斷。,"Текущие настройки, подписки и правила будут заменены, соединение прервётся."
+set_restore_done,Backup restored,备份已恢复,備份已還原,Копия восстановлена
+set_config,Generated configuration,生成的配置,產生的設定,Созданная конфигурация
+set_config_warning,Contains node credentials.,包含节点凭据。,包含節點憑證。,Содержит учётные данные узлов.
+set_reset,Reset data,重置数据,重設資料,Сброс данных
+set_reset_desc,Choose what to delete.,选择要删除的内容。,選擇要刪除的內容。,"Выберите, что удалить."
+set_reset_body,This cannot be undone. The VPN disconnects.,此操作无法撤销，连接将断开。,此操作無法復原，連線將中斷。,Отменить нельзя. VPN отключится.
+set_reset_settings,Settings and custom rules,设置与自定义规则,設定與自訂規則,Настройки и свои правила
+set_reset_subscriptions,Subscriptions and nodes,订阅与节点,訂閱與節點,Подписки и узлы
+set_reset_rule_sets,Rule sets,规则集,規則集,Наборы правил
+set_reset_caches,Caches,缓存,快取,Кэш
+set_reset_title,Delete the selected data?,删除所选数据？,刪除所選資料？,Удалить выбранные данные?
+set_reset_done,Data deleted,数据已删除,資料已刪除,Данные удалены
+set_about,About,关于,關於,О приложении
+set_version,Version,版本,版本,Версия
+set_core_version,Core version,内核版本,核心版本,Версия ядра
+set_source_code,Source code,源代码,原始碼,Исходный код
+set_licenses,Open-source licenses,开源许可,開放原始碼授權,Лицензии
+notice_core_exited,The core stopped unexpectedly.,内核意外停止。,核心意外停止。,Ядро неожиданно остановилось.
+notice_mode_failed,The mode could not be changed.,无法切换运行模式。,無法切換執行模式。,Не удалось сменить режим.
+notice_no_remote_subs,There is no subscription to update.,没有可更新的订阅。,沒有可更新的訂閱。,Нет подписок для обновления.
+notice_rules_batch,"Rule sets: {0} updated, {1} failed",规则集：{0} 个已更新，{1} 个失败,規則集：{0} 個已更新，{1} 個失敗,"Наборы: обновлено {0}, ошибок {1}"
+notice_rules_failed,“{0}” could not be updated,“{0}”更新失败,「{0}」更新失敗,Не удалось обновить «{0}»
+notice_rules_updated,"“{0}” updated, {1} rules",“{0}”已更新，共 {1} 条规则,「{0}」已更新，共 {1} 條規則,"«{0}» обновлён, правил: {1}"
+notice_save_failed,The change could not be saved.,更改未能保存。,變更未能儲存。,Не удалось сохранить изменение.
+notice_select_failed,“{0}” could not be selected.,无法切换至“{0}”。,無法切換至「{0}」。,Не удалось выбрать «{0}».
+notice_start_core_first,Connect first to run tests.,连接后才能进行测试。,連線後才能進行測試。,Для проверки нужно подключение.
+notice_state_recovery,An internal error occurred. Restart BoxPilot before making changes.,发生内部错误，请重启 BoxPilot 后再进行更改。,發生內部錯誤，請重新啟動 BoxPilot 後再進行變更。,Внутренняя ошибка. Перезапустите BoxPilot.
+notice_storage_recovery,Some data could not be read and is protected from changes.,部分数据无法读取，已设为只读以防覆盖。,部分資料無法讀取，已設為唯讀以防覆寫。,Часть данных не читается и защищена от изменений.
+notice_sub_failed,“{0}” could not be updated,“{0}”更新失败,「{0}」更新失敗,Не удалось обновить «{0}»
+notice_sub_updated,"“{0}” updated, {1} nodes",“{0}”已更新，共 {1} 个节点,「{0}」已更新，共 {1} 個節點,"«{0}» обновлена, узлов: {1}"
+error_condition,Enter a value for every condition.,请填写所有匹配条件。,請填寫所有符合條件。,Заполните все условия.
+error_domain,Enter a valid domain.,请输入有效的域名。,請輸入有效的網域。,Введите корректный домен.
+error_address,Enter a valid address.,请输入有效的地址。,請輸入有效的位址。,Введите корректный адрес.
+error_port,Enter a valid port.,请输入有效的端口。,請輸入有效的連接埠。,Введите корректный порт.
+error_regex,The regular expression is not valid.,正则表达式无效。,正規表示式無效。,Некорректное регулярное выражение.
+error_name,Enter a unique name.,请输入不重复的名称。,請輸入不重複的名稱。,Введите уникальное название.
+error_url,Enter a valid link.,请输入有效的链接。,請輸入有效的連結。,Введите корректную ссылку.
+error_content,The content has a format error.,内容格式有误。,內容格式有誤。,Ошибка в формате содержимого.
+error_backup,This file is not a valid backup.,该文件不是有效的备份。,該檔案不是有效的備份。,Файл не является резервной копией.
+error_not_found,This item no longer exists.,该项目已不存在。,該項目已不存在。,Элемент больше не существует.
+error_missing_node,Choose a node.,请选择节点。,請選擇節點。,Выберите узел.
+error_no_eligible,No candidate node is available.,没有可用的候选节点。,沒有可用的候選節點。,Нет доступных узлов.
+error_reserved,This node is dedicated to a rule.,该节点已由规则专用。,該節點已由規則專用。,Узел выделен для правила.
+error_last_candidate,At least one node must stay available to automatic selection.,自动选择至少需要保留一个节点。,自動選擇至少需要保留一個節點。,Для автовыбора нужен хотя бы один узел.
+error_in_use,Still used by a rule.,正被规则使用，无法删除。,正被規則使用，無法刪除。,Используется правилом.
+error_no_nodes,No supported node was found.,未找到支持的节点。,未找到支援的節點。,Поддерживаемые узлы не найдены.
+error_storage,The data could not be saved. Check the free space.,数据未能保存，请检查存储空间。,資料未能儲存，請檢查儲存空間。,Не удалось сохранить данные. Проверьте свободное место.
+error_open_title,BoxPilot could not open its data,BoxPilot 无法打开数据,BoxPilot 無法開啟資料,Не удалось открыть данные BoxPilot
+error_details,Details,详细信息,詳細資訊,Подробности
+ios_unsigned,"This copy of BoxPilot was signed without the Network Extension capability, so it cannot start a VPN.",此版本的签名不包含 Network Extension 权限，无法启动 VPN。,此版本的簽名不包含 Network Extension 權限，無法啟動 VPN。,"Эта копия подписана без Network Extension, поэтому VPN не запустится."
+ios_no_extension,The VPN extension is missing from this copy of BoxPilot. Install the complete app.,此版本缺少 VPN 扩展，请安装完整的应用。,此版本缺少 VPN 延伸功能，請安裝完整的應用程式。,"В этой копии нет расширения VPN. Установите полную версию."
+ios_background,"The VPN stays on in the background. Automatic selection, failure policies and updates continue when BoxPilot is open.",在后台时 VPN 保持连接；自动选择、故障策略和订阅更新会在打开应用后继续。,在背景時 VPN 保持連線；自動選擇、故障策略和訂閱更新會在開啟應用程式後繼續。,"VPN работает в фоне. Автовыбор, действия при сбое и обновления продолжаются, когда приложение открыто."

@@ -1,9 +1,0 @@
-const expoConfig = require('eslint-config-expo/flat');
-const { defineConfig } = require('eslint/config');
-
-module.exports = defineConfig([
-  expoConfig,
-  {
-    ignores: ['android/**', 'ios/**', 'dist/**', 'build/**', 'rust/**', '.expo/**', 'src/i18n/strings.desktop.ts'],
-  },
-]);

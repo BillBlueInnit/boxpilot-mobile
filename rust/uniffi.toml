@@ -1,0 +1,9 @@
+[bindings.kotlin]
+package_name = "io.github.billblueinnit.boxpilot.ffi"
+android = true
+android_cleaner = true
+generate_immutable_records = true
+
+[bindings.swift]
+module_name = "BoxPilotFFI"
+ffi_module_name = "boxpilot_ffiFFI"
