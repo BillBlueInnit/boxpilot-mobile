@@ -1,58 +1,70 @@
+# Checks, builds and tests both apps. A tag v<version> also publishes them.
 name: Build
 
 on:
   push:
-    branches: [main, react-native]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+# A newer push supersedes a run still in progress; a release is never cut off.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
-  NODE_VERSION: '24'
-  SING_BOX_VERSION: v1.14.4
-  GO_VERSION: '1.25'
+  CARGO_TERM_COLOR: always
+  PYTHONUTF8: '1'
   NDK_VERSION: 28.2.13676358
-  # Above every build of the Flutter app, so a release updates it in place.
-  BUILD_NUMBER: ${{ github.run_number }}00
-  CI: '1'
+  GO_VERSION: '1.25'
+  # Part of versionCode and CFBundleVersion, so every build can update the last.
+  BUILD_NUMBER: ${{ github.run_number }}
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  check:
+    name: Rust, strings and Swift syntax
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm run lint
-      - run: npm test
+      - uses: actions/checkout@v7
+      - name: Release tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(cat shared/version.txt)"
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-      - name: Check the Rust bridge
-        run: cargo check --manifest-path rust/Cargo.toml
+      - run: python3 scripts/gen-strings.py
+      - run: python3 scripts/check-resources.py
+      - run: cargo fmt --check
+        working-directory: rust
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: rust
+      - run: cargo test --locked
+        working-directory: rust
+      - name: Swift sources against the generated API
+        run: |
+          bash scripts/build-rust.sh swift
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet tree-sitter tree-sitter-swift
+          "$RUNNER_TEMP/venv/bin/python" scripts/check-ios.py
 
   android:
-    needs: test
-    runs-on: ubuntu-latest
+    name: Android build
+    needs: check
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
@@ -66,22 +78,23 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-ndk
-      - name: Install NDK
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install the NDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      - name: Cache libbox
+      - name: libbox from the cache
         id: libbox
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
-          path: modules/boxpilot-core/android/libs/libbox.aar
-          key: libbox-android-${{ env.SING_BOX_VERSION }}-${{ hashFiles('scripts/build_libbox.sh') }}
+          path: android/core/libbox/libbox.aar
+          key: libbox-android-${{ hashFiles('scripts/build-libbox.sh') }}
       - name: Build libbox
         if: steps.libbox.outputs.cache-hit != 'true'
-        run: bash scripts/build_libbox.sh android
-      - name: Build the Rust bridge
-        run: bash scripts/build_rust.sh android
-      - run: npm ci
+        run: bash scripts/build-libbox.sh android
+      - name: Build the Rust library
+        run: bash scripts/build-rust.sh android
+      - run: python3 scripts/gen-strings.py
       - name: Release keystore
         env:
           KEYSTORE: ${{ secrets.BOXPILOT_KEYSTORE_BASE64 }}
@@ -89,280 +102,166 @@ jobs:
         run: |
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "BOXPILOT_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-      - name: Generate the Android project
-        run: npx expo prebuild --platform android --no-install
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-release-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.json', 'plugins/with-boxpilot.js', 'modules/boxpilot-core/android/build.gradle') }}
-          restore-keys: |
-            gradle-release-${{ runner.os }}-
-      - name: Build APKs
+      - name: Unit tests, lint and APKs
+        working-directory: android
         env:
           BOXPILOT_KEYSTORE_PASSWORD: ${{ secrets.BOXPILOT_KEYSTORE_PASSWORD }}
           BOXPILOT_KEY_ALIAS: ${{ secrets.BOXPILOT_KEY_ALIAS }}
           BOXPILOT_KEY_PASSWORD: ${{ secrets.BOXPILOT_KEY_PASSWORD }}
-          NODE_ENV: production
-        # One APK per ABI (most phones want arm64-v8a); a universal APK would carry three cores.
+        run: ./gradlew testDebugUnitTest :app:lintRelease :app:assembleRelease --console=plain
+      - name: Collect the APKs
         run: |
-          (cd android && ./gradlew assembleRelease --console=plain && ./gradlew --stop)
           mkdir -p dist
-          version=$(node -p "require('./app.json').expo.version")
+          version="$(cat shared/version.txt)"
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "android/app/build/outputs/apk/release/app-$abi-release.apk" "dist/BoxPilot-$version-android-$abi.apk"
           done
-          ls -la dist
-      # Only APKs signed with the release key are published; a debug-signed
-      # APK could never be updated by a later, properly signed one.
-      - uses: actions/upload-artifact@v4
-        if: env.BOXPILOT_KEYSTORE_FILE != ''
+      # An APK signed with the debug key could never be updated by a real one,
+      # so it goes by another name and is not released.
+      - uses: actions/upload-artifact@v7
         with:
-          name: android
+          name: ${{ env.BOXPILOT_KEYSTORE_FILE != '' && 'android' || 'android-debug-signed' }}
           path: dist/*.apk
-      - uses: actions/upload-artifact@v4
-        if: env.BOXPILOT_KEYSTORE_FILE == ''
+      - name: Hand the native libraries to the UI tests
+        uses: actions/upload-artifact@v7
         with:
-          name: android-debug-signed
-          path: dist/*.apk
+          name: android-native
+          retention-days: 1
+          path: |
+            android/core/libbox/libbox.aar
+            android/core/engine/src/main/jniLibs
+            android/core/engine/src/generated
 
-  ios:
-    needs: test
-    runs-on: macos-26
+  android-ui:
+    name: Android UI and VPN tests
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-          key: ios
-      - name: Cache libbox
-        id: libbox
-        uses: actions/cache@v4
-        with:
-          path: native/ios/Libbox.xcframework
-          key: libbox-ios-${{ env.SING_BOX_VERSION }}-${{ hashFiles('scripts/build_libbox.sh') }}
-      - name: Build libbox
-        if: steps.libbox.outputs.cache-hit != 'true'
-        env:
-          LIBBOX_APPLE_TARGETS: ios
-        run: bash scripts/build_libbox.sh apple
-      - name: Build the Rust bridge
-        env:
-          RUST_IOS_TARGETS: aarch64-apple-ios
-        run: bash scripts/build_rust.sh ios
-      - run: npm ci
-      - name: Generate the iOS project
-        run: npx expo prebuild --platform ios
-      - name: Add the PacketTunnel extension
-        run: |
-          gem list -i xcodeproj > /dev/null || sudo gem install xcodeproj
-          ruby native/ios/add_packet_tunnel.rb
-      - name: Build unsigned IPA
-        env:
-          NODE_ENV: production
-        run: |
-          set -o pipefail
-          xcodebuild -workspace ios/BoxPilot.xcworkspace -scheme BoxPilot -configuration Release \
-            -sdk iphoneos -derivedDataPath build/ios \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tee xcodebuild.log | grep -E "^(error|warning: unable|\*\*|▸|/.*error:)|error:" || true
-          test -d build/ios/Build/Products/Release-iphoneos/BoxPilot.app
-          version=$(node -p "require('./app.json').expo.version")
-          mkdir -p dist/Payload
-          cp -R build/ios/Build/Products/Release-iphoneos/BoxPilot.app dist/Payload/
-          (cd dist && zip -qry "BoxPilot-$version-ios-unsigned.ipa" Payload && rm -rf Payload)
-          ls -la dist
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: ios-build-log
-          path: xcodebuild.log
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          path: dist/*.ipa
-
-  # The real app on an Android emulator: every page in light and dark, then a
-  # VPN connection through a test node on this runner, with screenshots.
-  ui-android:
-    needs: test
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Enable KVM
+      - uses: actions/checkout@v7
+      - name: Allow KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-      - uses: actions/setup-node@v4
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/download-artifact@v8
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - uses: actions/setup-go@v5
+          name: android-native
+          path: android/core
+      - run: python3 scripts/gen-strings.py
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          working-directory: android
+          script: ./gradlew :app:connectedDebugAndroidTest --console=plain
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-ui-report
+          path: android/app/build/reports/androidTests
+
+  ios:
+    name: iOS build and tests
+    needs: check
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: x86_64-linux-android
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-          key: android-x86_64
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-ndk
-      - name: Install NDK
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      - name: Cache libbox
+          key: ios
+      - run: brew install xcodegen
+      - name: libbox from the cache
         id: libbox
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
-          path: modules/boxpilot-core/android/libs/libbox.aar
-          key: libbox-android-${{ env.SING_BOX_VERSION }}-${{ hashFiles('scripts/build_libbox.sh') }}
+          path: ios/Frameworks/Libbox.xcframework
+          key: libbox-ios-${{ hashFiles('scripts/build-libbox.sh') }}
       - name: Build libbox
         if: steps.libbox.outputs.cache-hit != 'true'
-        run: bash scripts/build_libbox.sh android
-      - name: Build the Rust bridge
-        env:
-          RUST_ANDROID_ABIS: x86_64
-        run: bash scripts/build_rust.sh android
-      - run: npm ci
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-ui-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.json', 'plugins/with-boxpilot.js', 'modules/boxpilot-core/android/build.gradle') }}
-          restore-keys: |
-            gradle-ui-${{ runner.os }}-
-            gradle-release-${{ runner.os }}-
-      - name: Build the APK
-        env:
-          NODE_ENV: production
-        run: |
-          npx expo prebuild --platform android --no-install
-          (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain && ./gradlew --stop)
-      - name: Install Maestro
-        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
-      - name: Test node
-        run: |
-          curl -sL "https://github.com/SagerNet/sing-box/releases/download/$SING_BOX_VERSION/sing-box-${SING_BOX_VERSION#v}-linux-amd64.tar.gz" | tar xz
-          pw=$(openssl rand -base64 16)
-          printf '{"log":{"level":"info"},"inbounds":[{"type":"shadowsocks","listen":"0.0.0.0","listen_port":18388,"method":"2022-blake3-aes-128-gcm","password":"%s"}],"outbounds":[{"type":"direct"}]}' "$pw" > server.json
-          nohup ./sing-box-*/sing-box run -c server.json > sing-box-server.log 2>&1 &
-          user=$(printf '%s' "2022-blake3-aes-128-gcm:$pw" | base64 -w0 | tr '+/' '-_' | tr -d '=')
-          echo "BOXPILOT_TEST_NODE=ss://$user@10.0.2.2:18388#CI%20Node%20US" >> "$GITHUB_ENV"
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: bash scripts/ci_ui_test.sh android android/app/build/outputs/apk/release/app-x86_64-release.apk screenshots/android
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screenshots-android
-          path: |
-            screenshots/android
-            sing-box-server.log
-
-  # The real app on an iOS 26 simulator, native bars included. The simulator
-  # cannot run a packet tunnel, so this covers the UI only.
-  ui-ios:
-    needs: test
-    timeout-minutes: 60
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios-sim
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-          key: ios-sim
-      - name: Build the Rust bridge
-        env:
-          RUST_IOS_TARGETS: aarch64-apple-ios-sim
-        run: bash scripts/build_rust.sh ios
-      - run: npm ci
-      - name: Generate the iOS project
-        run: npx expo prebuild --platform ios
+        run: bash scripts/build-libbox.sh ios
+      - name: Build the Rust library
+        run: bash scripts/build-rust.sh ios
+      - name: Generate the Xcode project
+        run: bash scripts/generate-ios.sh
       - name: Boot a simulator
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          phones = [d for runtime, ds in sorted(devices.items(), reverse=True) if "iOS-26" in runtime for d in ds if d["name"].startswith("iPhone")]
+          runtimes = json.load(sys.stdin)["devices"]
+          phones = [d for name in sorted(runtimes, reverse=True) if "iOS" in name for d in runtimes[name] if d["name"].startswith("iPhone")]
           print(phones[0]["udid"])')
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
-          # The first keyboard would otherwise open the swipe-typing tip over the screenshots.
-          xcrun simctl spawn "$udid" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true
-          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          echo "SIM=$udid" >> "$GITHUB_ENV"
-      - name: Build for the simulator
-        env:
-          NODE_ENV: production
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+      - name: Unit and UI tests
+        working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild -workspace ios/BoxPilot.xcworkspace -scheme BoxPilot -configuration Release \
-            -sdk iphonesimulator -destination "id=$SIM" -derivedDataPath build/ios \
-            ONLY_ACTIVE_ARCH=YES EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO \
-            build | tee xcodebuild.log | grep -E "error:|\*\*" || true
-          test -d build/ios/Build/Products/Release-iphonesimulator/BoxPilot.app
-          xcrun simctl install "$SIM" build/ios/Build/Products/Release-iphonesimulator/BoxPilot.app
-      - name: Install Maestro
-        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
-      - run: bash scripts/ci_ui_test.sh ios "$SIM" screenshots/ios
-      - uses: actions/upload-artifact@v4
-        if: always()
+          xcodebuild test -project BoxPilot.xcodeproj -scheme BoxPilot \
+            -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath build/Tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO | tee xcodebuild-test.log | xcbeautify
+      - name: Unsigned IPA
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build -project BoxPilot.xcodeproj -scheme BoxPilot -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tee xcodebuild-release.log | xcbeautify
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" ../dist
+          cp -R build/Build/Products/Release-iphoneos/BoxPilot.app "$RUNNER_TEMP/ipa/Payload/"
+          test -d "$RUNNER_TEMP/ipa/Payload/BoxPilot.app/PlugIns/PacketTunnel.appex"
+          version="$(cat ../shared/version.txt)"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/BoxPilot-$version-ios-unsigned.ipa" Payload)
+      - uses: actions/upload-artifact@v7
         with:
-          name: screenshots-ios
+          name: ios
+          path: dist/*.ipa
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: ios-logs
           path: |
-            screenshots/ios
-            xcodebuild.log
+            ios/xcodebuild-*.log
+            ios/build/Tests.xcresult
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, ios]
-    runs-on: ubuntu-latest
+    needs: [android, android-ui, ios]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      # Fails without the release keystore: there is no artifact "android" then.
+      - uses: actions/download-artifact@v8
         with:
-          pattern: '{android,ios}'
+          name: android
           path: dist
-          merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios
+          path: dist
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
           generate_release_notes: true

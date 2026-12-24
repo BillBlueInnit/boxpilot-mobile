@@ -1,34 +1,56 @@
 [package]
-name = "boxpilot_bridge"
-version = "1.1.0"
+name = "boxpilot-ffi"
+version = "2.0.0"
 edition = "2024"
 license = "MIT"
 publish = false
+description = "Typed UniFFI bindings over boxpilot-core for the Android and iOS apps"
 
 [lib]
-# Android loads the shared library; iOS links the static one.
-crate-type = ["cdylib", "staticlib"]
+name = "boxpilot_ffi"
+# Android loads the shared library, iOS links the static one, tests use the rlib.
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
 
 [dependencies]
-# The desktop app's core, unchanged: converter, config generator, engine.
-# Local checkouts override this with a path in .cargo/config.toml (see README).
-boxpilot-core = { git = "https://github.com/BillBlueInnit/boxpilot", rev = "f5fbf50e2c08675b9c77025bc9fc789c95cb117f" }
+# The desktop engine, unchanged. A local checkout replaces it through
+# .cargo/config.toml (see docs/building.md).
+boxpilot-core = { git = "https://github.com/BillBlueInnit/boxpilot", rev = "98a2912112025f479066c2d66f7ed45d98845e48" }
+uniffi = "0.33"
 anyhow = "1"
+async-trait = "0.1"
+base64 = "0.22"
+chrono = "0.4"
+futures-util = "0.3"
+log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
-log = "0.4"
-futures-util = "0.3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net"] }
+url = "2"
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.15"
-jni = "0.21"
 
 [target.'cfg(target_os = "ios")'.dependencies]
 oslog = "0.2"
 
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
-# Size over speed: the bridge does bookkeeping, not packet work (that is libbox).
+# Bookkeeping, not packet work (that is libbox): size matters more than speed.
 opt-level = "s"
-lto = "thin"
+lto = "fat"
+codegen-units = 1
 strip = true

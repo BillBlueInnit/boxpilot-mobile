@@ -1,0 +1,5 @@
+<resources>
+    <!-- Until the first frame; Compose draws everything after it. -->
+    <color name="window">#EEEDF4</color>
+    <color name="brand">#4F6EF7</color>
+</resources>
