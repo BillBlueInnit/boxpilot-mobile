@@ -83,6 +83,8 @@ configure<ApplicationExtension> {
     lint {
         disable += setOf("MissingTranslation", "ExtraTranslation")
         abortOnError = true
+        // CI runs all of lint; the short version before a release build only repeats it.
+        checkReleaseBuilds = false
     }
 }
 
