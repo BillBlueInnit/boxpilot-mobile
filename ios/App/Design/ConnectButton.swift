@@ -55,7 +55,6 @@ struct ConnectButton: View {
             VStack(spacing: Space.md) {
                 Plane()
                     .frame(width: 56, height: 56)
-                    .rotationEffect(.degrees(state == .on ? -10 : 0))
                     .offset(y: state == .on ? -6 : 0)
                 Text(label)
                     .font(.headline)

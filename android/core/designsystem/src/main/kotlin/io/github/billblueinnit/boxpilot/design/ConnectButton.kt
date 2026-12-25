@@ -157,10 +157,8 @@ fun ConnectButton(
                 content,
                 Modifier
                     .size(56.dp)
-                    .graphicsLayer {
-                        translationY = -6.dp.toPx() * lift
-                        rotationZ = -10f * lift
-                    },
+                    // Never turned: it is the app icon's plane, at the icon's angle.
+                    .graphicsLayer { translationY = -6.dp.toPx() * lift },
             )
             Text(
                 label,
