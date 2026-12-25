@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +70,7 @@ import io.github.billblueinnit.boxpilot.design.R
 import io.github.billblueinnit.boxpilot.design.Space
 import io.github.billblueinnit.boxpilot.design.string
 import io.github.billblueinnit.boxpilot.design.text
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -122,6 +124,7 @@ fun ScanScreen(onBack: () -> Unit, onCode: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var allowed by remember { mutableStateOf(context.cameraAllowed()) }
     var asked by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     // The permission may have been granted in system settings meanwhile.
     LifecycleResumeEffect(Unit) {
         allowed = context.cameraAllowed()
@@ -155,8 +158,10 @@ fun ScanScreen(onBack: () -> Unit, onCode: (String) -> Unit) {
                 .padding(padding),
             contentAlignment = Alignment.Center,
         ) {
-            if (allowed) {
-                Viewfinder(onCode)
+            if (failed) {
+                EmptyState(R.drawable.ic_qr_code_scanner, text(R.string.scan_failed))
+            } else if (allowed) {
+                Viewfinder(onCode) { failed = true }
             } else {
                 EmptyState(
                     R.drawable.ic_qr_code_scanner,
@@ -182,7 +187,7 @@ private fun Context.openAppSettings() =
     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
 
 @Composable
-private fun Viewfinder(onCode: (String) -> Unit) {
+private fun Viewfinder(onCode: (String) -> Unit, onFailure: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     var surface by remember { mutableStateOf<SurfaceRequest?>(null) }
@@ -201,12 +206,26 @@ private fun Viewfinder(onCode: (String) -> Unit) {
                 }
             }
         }
-        val camera = ProcessCameraProvider.awaitInstance(context)
+        var camera: ProcessCameraProvider? = null
         try {
-            camera.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            awaitCancellation()
+            camera = ProcessCameraProvider.awaitInstance(context)
+            // A tablet may only have the one at the front.
+            val side = listOf(CameraSelector.DEFAULT_BACK_CAMERA, CameraSelector.DEFAULT_FRONT_CAMERA)
+                .firstOrNull(camera::hasCamera)
+            if (side == null) {
+                onFailure()
+            } else {
+                camera.bindToLifecycle(lifecycle, side, preview, analysis)
+                awaitCancellation()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Switched off by the owner of the phone, or broken.
+            Log.w("BoxPilot", "camera", e)
+            onFailure()
         } finally {
-            camera.unbindAll()
+            camera?.unbindAll()
             executor.shutdown()
         }
     }

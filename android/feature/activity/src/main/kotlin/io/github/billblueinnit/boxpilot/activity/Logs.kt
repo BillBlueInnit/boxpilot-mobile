@@ -1,7 +1,6 @@
 package io.github.billblueinnit.boxpilot.activity
 
 import android.content.ClipData
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +50,7 @@ import io.github.billblueinnit.boxpilot.design.SearchField
 import io.github.billblueinnit.boxpilot.design.Space
 import io.github.billblueinnit.boxpilot.design.label
 import io.github.billblueinnit.boxpilot.design.rememberActions
+import io.github.billblueinnit.boxpilot.design.shareText
 import io.github.billblueinnit.boxpilot.design.signals
 import io.github.billblueinnit.boxpilot.design.tabular
 import io.github.billblueinnit.boxpilot.design.text
@@ -114,8 +114,7 @@ fun LogsScreen(onBack: () -> Unit) {
                 text(R.string.action_share),
                 {
                     val content = lines.orEmpty().joinToString("\n") { "${it.time} ${it.level} ${it.message}" }
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, content.takeLast(200_000))
-                    context.startActivity(Intent.createChooser(send, null))
+                    scope.launch { context.shareText(content, "boxpilot.log") }
                 },
                 enabled = !lines.isNullOrEmpty(),
             )

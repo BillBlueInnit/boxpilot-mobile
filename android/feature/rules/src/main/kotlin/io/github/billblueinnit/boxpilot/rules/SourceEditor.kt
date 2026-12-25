@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,7 +45,9 @@ fun SourceEditorScreen(ruleSet: String?, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var original by retain { mutableStateOf<String?>(null) }
-    val content = rememberTextFieldState()
+    // Not saved with the activity: a long list would not fit into what the
+    // system stores for it, and that ends the app.
+    val content = retain { TextFieldState() }
     var error by retain { mutableStateOf<String?>(null) }
     var discarding by remember { mutableStateOf(false) }
     LaunchedEffect(ruleSet) {

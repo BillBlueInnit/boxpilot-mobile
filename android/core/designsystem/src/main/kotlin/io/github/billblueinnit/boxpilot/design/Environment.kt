@@ -1,8 +1,10 @@
 package io.github.billblueinnit.boxpilot.design
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -10,14 +12,19 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import io.github.billblueinnit.boxpilot.engine.EngineClient
 import io.github.billblueinnit.boxpilot.ffi.BoxPilot
 import io.github.billblueinnit.boxpilot.ffi.Capabilities
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The process-wide engine, provided once at the root. */
 val LocalEngine = staticCompositionLocalOf<EngineClient> { error("no engine") }
@@ -79,6 +86,40 @@ fun Context.open(intent: Intent) {
         Toast.makeText(this, R.string.error_not_found, Toast.LENGTH_SHORT).show()
     }
 }
+
+/** Longer text than this is shared as a file. */
+private const val SHARED_AS_TEXT = 50_000
+
+/**
+ * Offers [text] to other apps. An intent travels through a buffer of one
+ * megabyte that all of its copies share, and one that does not fit ends the
+ * app; so long text goes as a file called [name].
+ */
+suspend fun Context.shareText(text: String, name: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+    if (text.length <= SHARED_AS_TEXT) {
+        send.putExtra(Intent.EXTRA_TEXT, text)
+    } else {
+        val file = withContext(Dispatchers.IO) {
+            // Nothing shared earlier stays behind: it may hold passwords.
+            val folder = File(cacheDir, "shared").apply { deleteRecursively() }
+            folder.mkdirs()
+            File(folder, name).apply { writeText(text) }
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        send.putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(name, uri)
+    }
+    open(Intent.createChooser(send, null))
+}
+
+/** Text for the clipboard that the system must not show in its preview. */
+fun secretClip(text: String) = ClipEntry(
+    ClipData.newPlainText("BoxPilot", text).apply {
+        // The constant is newer than Android 10, its value works everywhere.
+        description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+    },
+)
 
 fun Context.openUrl(url: String) = open(Intent(Intent.ACTION_VIEW, url.toUri()))
 

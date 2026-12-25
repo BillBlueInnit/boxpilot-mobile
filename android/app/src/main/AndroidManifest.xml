@@ -13,6 +13,17 @@
         android:theme="@style/Theme.BoxPilot.Starting"
         tools:targetApi="36">
 
+        <!-- Long texts are shared as files, see shareText. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/files" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

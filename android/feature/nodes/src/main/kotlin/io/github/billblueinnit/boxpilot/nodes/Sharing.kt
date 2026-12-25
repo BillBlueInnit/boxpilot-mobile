@@ -1,8 +1,5 @@
 package io.github.billblueinnit.boxpilot.nodes
 
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +38,8 @@ import io.github.billblueinnit.boxpilot.design.LocalNotify
 import io.github.billblueinnit.boxpilot.design.R
 import io.github.billblueinnit.boxpilot.design.Space
 import io.github.billblueinnit.boxpilot.design.rememberActions
+import io.github.billblueinnit.boxpilot.design.secretClip
+import io.github.billblueinnit.boxpilot.design.shareText
 import io.github.billblueinnit.boxpilot.design.string
 import io.github.billblueinnit.boxpilot.design.text
 import io.github.billblueinnit.boxpilot.ffi.NodeInfo
@@ -54,13 +52,8 @@ fun rememberShare(): (List<String>) -> Unit {
     val actions = rememberActions()
     val scope = rememberCoroutineScope()
     return { keys ->
-        scope.launch { actions.attempt { shareNodes(keys) }?.let { context.shareText(it.text) } }
+        scope.launch { actions.attempt { shareNodes(keys) }?.let { context.shareText(it.text, "nodes.txt") } }
     }
-}
-
-fun Context.shareText(text: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    startActivity(Intent.createChooser(send, null))
 }
 
 @Composable
@@ -101,7 +94,7 @@ fun QrDialog(node: NodeInfo, onDismiss: () -> Unit) {
                 {
                     val copy = link ?: return@TextButton
                     scope.launch {
-                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("BoxPilot", copy)))
+                        clipboard.setClipEntry(secretClip(copy))
                         notify(context.string(R.string.copied))
                         onDismiss()
                     }

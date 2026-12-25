@@ -86,6 +86,7 @@ import io.github.billblueinnit.boxpilot.ffi.GroupKind
 import io.github.billblueinnit.boxpilot.ffi.NodeInfo
 import io.github.billblueinnit.boxpilot.ffi.NodeScope
 import io.github.billblueinnit.boxpilot.ffi.NodeSort
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private enum class Page(val title: Int) {
@@ -114,6 +115,11 @@ fun NodesScreen(
 
     LaunchedEffect(onNodes) { if (!onNodes) model.selection.value = null }
     BackHandler(selection != null) { model.selection.value = null }
+    // An update may take selected nodes away.
+    LaunchedEffect(catalog) {
+        val present = catalog?.nodes?.mapTo(HashSet()) { it.key } ?: return@LaunchedEffect
+        model.selection.update { chosen -> chosen?.filterTo(HashSet()) { it in present }?.ifEmpty { null } }
+    }
 
     Scaffold(
         modifier = modifier,

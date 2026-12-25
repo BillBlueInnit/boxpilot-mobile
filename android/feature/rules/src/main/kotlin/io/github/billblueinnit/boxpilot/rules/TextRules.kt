@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
@@ -33,6 +35,7 @@ import io.github.billblueinnit.boxpilot.design.EmptyState
 import io.github.billblueinnit.boxpilot.design.FormField
 import io.github.billblueinnit.boxpilot.design.Group
 import io.github.billblueinnit.boxpilot.design.GroupFooter
+import io.github.billblueinnit.boxpilot.design.GroupGap
 import io.github.billblueinnit.boxpilot.design.LinkRow
 import io.github.billblueinnit.boxpilot.design.ListRow
 import io.github.billblueinnit.boxpilot.design.LocalCapabilities
@@ -44,6 +47,7 @@ import io.github.billblueinnit.boxpilot.design.Sheet
 import io.github.billblueinnit.boxpilot.design.Space
 import io.github.billblueinnit.boxpilot.design.SwitchRow
 import io.github.billblueinnit.boxpilot.design.describe
+import io.github.billblueinnit.boxpilot.design.groupShape
 import io.github.billblueinnit.boxpilot.design.rememberActions
 import io.github.billblueinnit.boxpilot.design.targetText
 import io.github.billblueinnit.boxpilot.design.text
@@ -96,7 +100,8 @@ fun TextRulesScreen(onBack: () -> Unit, onEditSource: () -> Unit) {
                 editing = TextRuleDraft(rule.line, kind, rule.value, rule.target, rule.enabled, rule.group)
             }
         }
-        PageList(padding) {
+        val byGroup = remember(items) { items.groupBy { it.group } }
+        PageList(padding, spacing = Arrangement.spacedBy(GroupGap)) {
             if (items.isEmpty() && sections.isEmpty()) {
                 item {
                     EmptyState(
@@ -107,11 +112,8 @@ fun TextRulesScreen(onBack: () -> Unit, onEditSource: () -> Unit) {
                     )
                 }
             }
-            val loose = items.filter { it.group == null }
-            if (loose.isNotEmpty()) item(key = "loose") { Rules(loose, edit) }
-            items(sections, key = { it.id }) { group ->
-                Rules(items.filter { it.group == group.id }, edit, group) { editingGroup = group }
-            }
+            rules(byGroup[null].orEmpty(), edit)
+            for (group in sections) rules(byGroup[group.id].orEmpty(), edit, group) { editingGroup = group }
             if (items.isNotEmpty()) item(key = "order") { GroupFooter(text(R.string.text_order)) }
         }
     }
@@ -119,19 +121,23 @@ fun TextRulesScreen(onBack: () -> Unit, onEditSource: () -> Unit) {
     editingGroup?.let { TextGroupSheet(it) { editingGroup = null } }
 }
 
-@Composable
-private fun Rules(
+/** The rules of [group], or those without one. Row by row: a pasted list has thousands. */
+private fun LazyListScope.rules(
     rules: List<TextRule>,
     onEdit: (TextRule) -> Unit,
     group: TextRuleGroup? = null,
     onEditGroup: () -> Unit = {},
-) = Group {
+) {
+    val head = if (group == null) 0 else 1
+    val count = rules.size + head
+    val apart = Modifier.padding(top = Space.lg - GroupGap)
     if (group != null) {
-        row { shape ->
+        item(key = "group ${group.id}", contentType = "group") {
             LinkRow(
                 group.name,
                 onEditGroup,
-                shape = shape,
+                apart,
+                groupShape(0, count),
                 supporting = listOfNotNull(
                     text(R.string.label_disabled).takeUnless { group.enabled },
                     targetText(group.target),
@@ -141,23 +147,22 @@ private fun Rules(
             )
         }
     }
-    for (rule in rules) {
-        row { shape ->
-            ListRow(
-                rule.value.ifEmpty { rule.raw },
-                shape = shape,
-                supporting = when {
-                    rule.error != null -> text(R.string.error_content)
-                    !rule.enabled -> text(R.string.label_disabled)
-                    // Its group's row says where it goes.
-                    else -> listOfNotNull(rule.kind?.let { text(it.label) }, targetText(rule.target).takeIf { group == null })
-                        .joinToString(" · ")
-                },
-                supportingColor = if (rule.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                onClick = { onEdit(rule) },
-                trailing = { Chevron() },
-            )
-        }
+    itemsIndexed(rules, key = { _, rule -> "line ${rule.line}" }, contentType = { _, _ -> "rule" }) { index, rule ->
+        ListRow(
+            rule.value.ifEmpty { rule.raw },
+            if (index + head == 0) apart else Modifier,
+            groupShape(index + head, count),
+            supporting = when {
+                rule.error != null -> text(R.string.error_content)
+                !rule.enabled -> text(R.string.label_disabled)
+                // Its group's row says where it goes.
+                else -> listOfNotNull(rule.kind?.let { text(it.label) }, targetText(rule.target).takeIf { group == null })
+                    .joinToString(" · ")
+            },
+            supportingColor = if (rule.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = { onEdit(rule) },
+            trailing = { Chevron() },
+        )
     }
 }
 

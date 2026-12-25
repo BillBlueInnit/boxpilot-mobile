@@ -3,6 +3,7 @@ package io.github.billblueinnit.boxpilot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.billblueinnit.boxpilot.design.R
@@ -132,6 +133,23 @@ class JourneyTest : AppTest() {
         tap(R.string.action_add)
         tap(R.string.rules_add)
         survives("sheet.example")
+    }
+
+    /** A pasted list has thousands of rules: too many to draw at once, or to save with the activity. */
+    @Test
+    fun aLongListOpensAndSurvivesTheBackground() {
+        val list = (1..9_000).joinToString("\n") { "DOMAIN-SUFFIX,host$it.example,DIRECT" }
+        runBlocking { engine.call { setTextRulesSource(list) } }
+        open(R.string.nav_rules)
+        tap(R.string.rules_text)
+        waitFor("host1.example")
+        tap(R.string.text_edit_source)
+        waitFor(string(R.string.action_save))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        // The system reports a state that is too large only after the fact.
+        Thread.sleep(2_000)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitFor(string(R.string.action_save))
     }
 
     private companion object {

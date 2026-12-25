@@ -89,6 +89,7 @@ scan_permission,Camera access is needed to scan a QR code.,扫描二维码需要
 scan_allow,Allow camera,允许使用相机,允許使用相機,Разрешить камеру
 scan_from_image,Choose image,从相册选择,從相簿選擇,Выбрать изображение
 scan_no_code,No QR code was found in the image.,图片中未识别到二维码。,圖片中未辨識到 QR 碼。,QR-код на изображении не найден.
+scan_failed,The camera is not available. Choose a picture of the code instead.,相机不可用，请改为选择二维码图片。,相機無法使用，請改為選擇 QR 碼圖片。,Камера недоступна. Выберите изображение с кодом.
 nodes_tab_nodes,Nodes,节点,節點,Узлы
 nodes_tab_groups,Groups,分组,群組,Группы
 groups_intro,Each group uses a node of its own or follows the current one.,每个分组可单独指定节点，也可跟随当前节点。,每個群組可單獨指定節點，也可跟隨目前節點。,"Группа использует свой узел или следует текущему."
