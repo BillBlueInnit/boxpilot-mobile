@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -87,6 +90,7 @@ import io.github.billblueinnit.boxpilot.settings.SettingsDestination
 import io.github.billblueinnit.boxpilot.settings.SettingsScreen
 import io.github.billblueinnit.boxpilot.settings.SourceSettingsScreen
 import io.github.billblueinnit.boxpilot.settings.TestSettingsScreen
+import io.github.billblueinnit.boxpilot.settings.UpdateScreen
 import kotlinx.serialization.Serializable
 
 @Serializable private object Tabs
@@ -111,6 +115,7 @@ import kotlinx.serialization.Serializable
 @Serializable private object AppearancePage
 @Serializable private object DataPage
 @Serializable private object ConfigPage
+@Serializable private object UpdatesPage
 @Serializable private object AboutPage
 @Serializable private object LicensesPage
 
@@ -240,6 +245,7 @@ private fun NavGraphBuilder.pages(navigation: NavController, onImport: (String) 
     page<AppearancePage> { AppearanceScreen(back) }
     page<DataPage> { DataScreen(back) { open(ConfigPage) } }
     page<ConfigPage> { ConfigScreen(back) }
+    page<UpdatesPage> { UpdateScreen(back) }
     page<AboutPage> { AboutScreen(back) { open(LicensesPage) } }
     page<LicensesPage> { LicensesScreen(back) }
 }
@@ -250,6 +256,8 @@ private fun TabFrame(open: (Any) -> Unit, onImport: (String) -> Unit, onAdd: () 
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val states = rememberSaveableStateHolder()
     BackHandler(tab != Tab.HOME) { tab = Tab.HOME }
+    val updates by LocalEngine.current.updates.collectAsStateWithLifecycle()
+    val newer = updates?.takeIf { it.announce }?.available?.let { text(R.string.upd_available, it.version) }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             for (item in Tab.entries) {
@@ -258,6 +266,9 @@ private fun TabFrame(open: (Any) -> Unit, onImport: (String) -> Unit, onAdd: () 
                     onClick = { tab = item },
                     icon = { Icon(painterResource(if (item == tab) item.selectedIcon else item.icon), null) },
                     label = { Text(text(item.title), maxLines = 1) },
+                    badge = newer?.takeIf { item == Tab.SETTINGS }?.let { note ->
+                        { Badge(Modifier.semantics { contentDescription = note }) }
+                    },
                 )
             }
         },
@@ -274,7 +285,7 @@ private fun TabFrame(open: (Any) -> Unit, onImport: (String) -> Unit, onAdd: () 
         ) { current ->
             states.SaveableStateProvider(current) {
                 when (current) {
-                    Tab.HOME -> HomeScreen(onAdd, { open(Connections) }, { open(Logs) }, { open(Diagnostics) })
+                    Tab.HOME -> HomeScreen(onAdd, { open(Connections) }, { open(Logs) }, { open(Diagnostics) }, { open(UpdatesPage) })
                     Tab.NODES -> NodesScreen(
                         onAdd,
                         onEditSubscription = { id -> open(SubscriptionEdit(id = id)) },
@@ -303,6 +314,7 @@ private fun settingsPage(to: SettingsDestination): Any = when (to) {
     SettingsDestination.SOURCES -> SourcesPage
     SettingsDestination.APPEARANCE -> AppearancePage
     SettingsDestination.DATA -> DataPage
+    SettingsDestination.UPDATES -> UpdatesPage
     SettingsDestination.ABOUT -> AboutPage
 }
 

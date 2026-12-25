@@ -46,7 +46,10 @@ abstract class AppTest {
             engine.overview.first { it != null }
             engine.reset(ResetScope(settings = true, subscriptions = true, ruleSets = true, caches = true))
             // Without remote rule sets the tests need no network.
-            engine.call { setBaseRouting(false, false, false) }
+            engine.call {
+                setBaseRouting(false, false, false)
+                setAutomaticUpdates(false)
+            }
             engine.catalog.first { it?.nodes?.isEmpty() == true }
         }
         Unit

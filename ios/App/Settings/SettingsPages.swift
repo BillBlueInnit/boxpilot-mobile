@@ -31,10 +31,16 @@ struct SettingsPage: View {
                     detail: [L10n.setBackup, L10n.setRestore, L10n.actionReset].joined(separator: " · "),
                     symbol: "externaldrive"
                 ) { open(.data) }.marked(when: .data)
+                LinkRow(title: L10n.updTitle, detail: updates, symbol: "arrow.down.app") { open(.updates) }.marked(when: .updates)
                 LinkRow(title: L10n.setAbout, symbol: "info.circle") { open(.about) }.marked(when: .about)
             }
         }
         .navigationTitle(L10n.navSettings)
+    }
+
+    private var updates: String? {
+        guard let info = engine.updates else { return nil }
+        return info.available.map { L10n.updAvailable($0.version) } ?? L10n.updCurrent(info.current)
     }
 
     private func network(_ settings: EngineSettings) -> String {

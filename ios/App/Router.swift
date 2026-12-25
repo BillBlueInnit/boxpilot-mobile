@@ -12,7 +12,7 @@ enum Route: Hashable, Identifiable {
     case group(tag: String)
     case routeTest, ruleSets, serviceLibrary, textRules, pools
     case connections, logs, diagnostics
-    case network, tests, sources, appearance, data, configuration, about, licenses
+    case network, tests, sources, appearance, data, configuration, updates, about, licenses
 
     var id: Self { self }
 
@@ -180,6 +180,7 @@ struct PageView: View {
         case .appearance: AppearancePage()
         case .data: DataPage()
         case .configuration: ConfigurationPage()
+        case .updates: UpdatesPage()
         case .about: AboutPage()
         case .licenses: LicensesPage()
         }

@@ -76,6 +76,7 @@ private struct HomeContent: View {
             }
             .card()
         }
+        UpdateNote()
         if !isEmpty {
             ExitCard(overview: overview)
             ModePicker(mode: overview.mode)
@@ -190,6 +191,32 @@ private struct TrafficView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value)
+    }
+}
+
+/// Points out a new version until it is installed or waved away.
+private struct UpdateNote: View {
+    @Environment(EngineClient.self) private var engine
+    @Environment(\.open) private var open
+
+    var body: some View {
+        if let info = engine.updates, info.announce, let newer = info.available {
+            HStack(spacing: Space.md) {
+                Button { open(.updates) } label: {
+                    HStack(spacing: Space.md) {
+                        Image(systemName: "arrow.down.app.fill").foregroundStyle(.tint)
+                        RowText(title: L10n.updAvailable(newer.version), detail: newer.changes.first, lines: 1)
+                        Spacer(minLength: Space.sm)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                Button(L10n.updDismiss, systemImage: "xmark") { engine.run { try $0.skipUpdate() } }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+            }
+            .card()
+        }
     }
 }
 

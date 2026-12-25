@@ -18,6 +18,7 @@ import io.github.billblueinnit.boxpilot.ffi.ResetScope
 import io.github.billblueinnit.boxpilot.ffi.RoutingOverview
 import io.github.billblueinnit.boxpilot.ffi.SubscriptionInfo
 import io.github.billblueinnit.boxpilot.ffi.Traffic
+import io.github.billblueinnit.boxpilot.ffi.UpdateInfo
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 /**
  * The process-wide owner of the Rust engine. The engine holds the state; this
@@ -88,6 +90,7 @@ class EngineClient(
     private val groupsMirror = Mirror<List<GroupInfo>>(emptyList()) { groups() }
     private val subscriptionsMirror = Mirror<List<SubscriptionInfo>?>(null) { subscriptions() }
     private val routingMirror = Mirror<RoutingOverview?>(null) { routing() }
+    private val updatesMirror = Mirror<UpdateInfo?>(null) { updates(Locale.getDefault().toLanguageTag()) }
     private val metricsMirror = Mirror(Metrics()) { old ->
         val delta = nodeMetrics(old.revision)
         val base = if (delta.full) persistentMapOf() else old.byKey
@@ -101,6 +104,9 @@ class EngineClient(
     val groups: StateFlow<List<GroupInfo>> = groupsMirror.flow
     val subscriptions: StateFlow<List<SubscriptionInfo>?> = subscriptionsMirror.flow
     val routing: StateFlow<RoutingOverview?> = routingMirror.flow
+
+    /** Newer versions of the app, and the download of one. */
+    val updates: StateFlow<UpdateInfo?> = updatesMirror.flow
 
     private val metricsState = MutableStateFlow<PersistentMap<String, NodeMetric>>(persistentMapOf())
     val metrics: StateFlow<PersistentMap<String, NodeMetric>> = metricsState.asStateFlow()
@@ -158,6 +164,7 @@ class EngineClient(
                         routingTick.update { it + 1 }
                     }
                     Change.LOGS -> logTick.update { it + 1 }
+                    Change.UPDATES -> updatesMirror.refresh()
                 }
             }
         }

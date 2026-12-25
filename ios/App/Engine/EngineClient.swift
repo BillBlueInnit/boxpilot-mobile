@@ -24,6 +24,8 @@ final class EngineClient {
     private(set) var groups: [GroupInfo] = []
     private(set) var subscriptions: [SubscriptionInfo]?
     private(set) var routing: RoutingOverview?
+    /// Newer versions of the app.
+    private(set) var updates: UpdateInfo?
     private(set) var traffic = Traffic()
     private(set) var capabilities = Capabilities(matchApps: false, backgroundEngine: false, chooseStack: false)
 
@@ -66,7 +68,7 @@ final class EngineClient {
             capabilities = opened.capabilities()
             waiting.forEach { $0.resume(returning: opened) }
             waiting = []
-            changed([.status, .settings, .subscriptions, .nodes, .groups, .metrics, .routing, .logs])
+            changed([.status, .settings, .subscriptions, .nodes, .groups, .metrics, .routing, .logs, .updates])
             adoptTunnel(opened)
         } catch {
             openFailure = describe(error)
@@ -108,7 +110,7 @@ final class EngineClient {
         guard value else { return }
         Task {
             await vpn.load()
-            changed([.status, .groups, .metrics, .subscriptions])
+            changed([.status, .groups, .metrics, .subscriptions, .updates])
             if let now = try? await call({ $0.traffic() }) { traffic = now }
         }
     }
@@ -194,6 +196,7 @@ final class EngineClient {
         var groups: [GroupInfo]?
         var subscriptions: [SubscriptionInfo]?
         var routing: RoutingOverview?
+        var updates: UpdateInfo?
     }
 
     private func refresh(_ batch: Set<Change>, from engine: BoxPilot) async {
@@ -208,6 +211,7 @@ final class EngineClient {
             if batch.contains(.groups) { new.groups = engine.groups() }
             if batch.contains(.subscriptions) { new.subscriptions = engine.subscriptions() }
             if batch.contains(.routing) { new.routing = engine.routing() }
+            if batch.contains(.updates) { new.updates = engine.updates(language: Locale.preferredLanguages.first ?? "en") }
             return new
         }.value
 
@@ -227,6 +231,7 @@ final class EngineClient {
         if let value = snapshot.groups, value != groups { groups = value }
         if let value = snapshot.subscriptions, value != subscriptions { subscriptions = value }
         if let value = snapshot.routing, value != routing { routing = value }
+        if let value = snapshot.updates, value != updates { updates = value }
         if batch.contains(.routing) { routingRevision += 1 }
         if batch.contains(.logs) { logRevision += 1 }
     }

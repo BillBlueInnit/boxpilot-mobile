@@ -1,6 +1,6 @@
 [package]
 name = "boxpilot-ffi"
-version = "2.0.4"
+version = "2.0.5"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -30,8 +30,10 @@ base64 = "0.22"
 chrono = "0.4"
 futures-util = "0.3"
 log = "0.4"
+reqwest = { version = "0.12", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net"] }
 url = "2"

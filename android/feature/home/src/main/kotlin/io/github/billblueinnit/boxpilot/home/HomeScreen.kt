@@ -60,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.billblueinnit.boxpilot.design.ActionIcon
 import io.github.billblueinnit.boxpilot.design.BadgeIcon
 import io.github.billblueinnit.boxpilot.design.Bytes
 import io.github.billblueinnit.boxpilot.design.Choice
@@ -106,6 +107,7 @@ fun HomeScreen(
     onOpenConnections: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val overview by LocalEngine.current.overview.collectAsStateWithLifecycle()
@@ -129,7 +131,7 @@ fun HomeScreen(
     ) { padding ->
         when (val current = overview) {
             null -> Loading(Modifier.padding(padding))
-            else -> HomeContent(current, padding, onAdd, onOpenConnections, onOpenLogs, onOpenDiagnostics)
+            else -> HomeContent(current, padding, onAdd, onOpenConnections, onOpenLogs, onOpenDiagnostics, onOpenUpdates)
         }
     }
 }
@@ -188,6 +190,7 @@ private fun HomeContent(
     onOpenConnections: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenUpdates: () -> Unit,
 ) {
     val empty = overview.nodeCount == 0u && overview.status is ConnectionStatus.Disconnected
     BoxWithConstraints(
@@ -203,6 +206,7 @@ private fun HomeContent(
         }
         val details: @Composable () -> Unit = {
             if (overview.recovery.isNotEmpty()) RecoveryNote(overview.recovery)
+            UpdateNote(onOpenUpdates)
             if (!empty) {
                 ExitGroup(overview)
                 ModeControl(overview.mode)
@@ -374,6 +378,30 @@ private fun RecoveryNote(details: List<String>) = ListRow(
     supportingLines = 6,
     leading = { RowIcon(R.drawable.ic_error, MaterialTheme.colorScheme.error) },
 )
+
+/** Points out a new version until it is installed or waved away. */
+@Composable
+private fun UpdateNote(onOpen: () -> Unit) {
+    val updates by LocalEngine.current.updates.collectAsStateWithLifecycle()
+    val actions = rememberActions()
+    val newer = updates?.takeIf { it.announce }?.available ?: return
+    ListRow(
+        text(R.string.upd_available, newer.version),
+        Modifier.widthIn(max = Space.contentWidth),
+        supporting = newer.changes.firstOrNull(),
+        supportingLines = 1,
+        onClick = onOpen,
+        leading = { RowIcon(R.drawable.ic_system_update, MaterialTheme.colorScheme.primary) },
+        trailing = {
+            ActionIcon(
+                R.drawable.ic_close,
+                text(R.string.upd_dismiss),
+                { actions.run { skipUpdate() } },
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+    )
+}
 
 @Composable
 private fun ExitGroup(overview: Overview) {

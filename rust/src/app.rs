@@ -21,6 +21,7 @@ use crate::host::{Host, HostHandle, Platform, PlatformHost, StopReason};
 use crate::model::*;
 use crate::overlay::Overlay;
 use crate::state::{Scope, StateFile};
+use crate::updates::{self, Updates};
 use crate::{diagnose, routing, scopes, settings, subscriptions};
 
 /// Events arriving within this window become one notice to the UI.
@@ -58,6 +59,7 @@ struct Shared {
     visible: AtomicBool,
     /// Holds the newest reload hold, so an older timer cannot release it.
     hold: AtomicU64,
+    updates: Updates,
 }
 
 #[derive(uniffi::Object)]
@@ -150,6 +152,7 @@ impl BoxPilot {
             session: Mutex::default(),
             visible: AtomicBool::new(false),
             hold: AtomicU64::new(0),
+            updates: Updates::default(),
         });
         runtime.spawn(shared.clone().pump(events));
         runtime.spawn(shared.clone().guard());
@@ -183,7 +186,9 @@ impl BoxPilot {
                 Change::Groups,
                 Change::Metrics,
                 Change::Routing,
+                Change::Updates,
             ]);
+            self.shared.look_for_update();
         }
     }
 
@@ -839,6 +844,113 @@ impl BoxPilot {
         }
     }
 
+    // -------------------------------------------------------------- updates
+
+    /// `language` is a tag such as `zh-Hans-CN`, for the list of changes.
+    pub fn updates(&self, language: String) -> UpdateInfo {
+        let shared = &self.shared;
+        let download = shared.lock_download().state.clone();
+        let checking = *shared.lock_checking();
+        shared.host.state.read(|s| {
+            let memory = &s.updates;
+            let newer = memory.newer();
+            UpdateInfo {
+                current: updates::CURRENT.into(),
+                automatic: !memory.off,
+                checking,
+                last_check: (memory.last_check > 0).then_some(memory.last_check),
+                available: newer.map(|release| updates::describe(release, &language)),
+                announce: newer.is_some_and(|release| release.version != memory.skipped),
+                download,
+            }
+        })
+    }
+
+    pub fn set_automatic_updates(&self, on: bool) -> Result<()> {
+        self.remember(|s| s.updates.off = !on)?;
+        self.shared.listener.on_changes(vec![Change::Updates]);
+        if on {
+            self.shared.look_for_update();
+        }
+        Ok(())
+    }
+
+    /// Stops pointing out the version that is available now.
+    pub fn skip_update(&self) -> Result<()> {
+        self.remember(|s| {
+            if let Some(version) = s.updates.newer().map(|r| r.version.clone()) {
+                s.updates.skipped = version;
+            }
+        })?;
+        self.shared.listener.on_changes(vec![Change::Updates]);
+        Ok(())
+    }
+
+    /// Starts downloading the available version into `folder`, which belongs to
+    /// this alone. [`UpdateInfo::download`] tells how it goes.
+    pub fn download_update(&self, folder: String) -> Result<()> {
+        let shared = self.shared.clone();
+        if shared.newer().is_none() {
+            return Err(EngineError::NotFound);
+        }
+        let mut download = shared.lock_download();
+        if matches!(download.state, UpdateDownload::Running { .. }) {
+            return Ok(());
+        }
+        download.state = UpdateDownload::Running {
+            received: 0,
+            total: 0,
+        };
+        let this = shared.clone();
+        let task = self.handle.spawn(async move {
+            // What is known may be a day old. If this fails, it has to do.
+            if let Err(error) = this.check_for_update().await {
+                log::warn!("before the download: {error:#}");
+            }
+            let Some(release) = this.newer() else {
+                this.downloading(UpdateDownload::Idle);
+                return;
+            };
+            let result = updates::download(
+                &this.engine,
+                updates::REPOSITORY,
+                &release,
+                std::path::Path::new(&folder),
+                |received, total| this.downloading(UpdateDownload::Running { received, total }),
+            )
+            .await;
+            this.downloading(match result {
+                Ok(path) => UpdateDownload::Ready {
+                    path: path.to_string_lossy().into_owned(),
+                },
+                Err(error) => {
+                    log::warn!("update: {error:#}");
+                    UpdateDownload::Failed {
+                        damaged: error.is::<updates::Damaged>(),
+                        detail: redact(&format!("{error:#}")),
+                    }
+                }
+            });
+        });
+        download.task = Some(task.abort_handle());
+        drop(download);
+        shared.listener.on_changes(vec![Change::Updates]);
+        Ok(())
+    }
+
+    pub fn cancel_update(&self) {
+        {
+            let mut download = self.shared.lock_download();
+            if let Some(task) = download.task.take() {
+                task.abort();
+            }
+            if matches!(download.state, UpdateDownload::Running { .. }) {
+                download.state = UpdateDownload::Idle;
+            }
+        }
+        self.shared.listener.on_changes(vec![Change::Updates]);
+    }
+
     /// Stops the core and every task. Blocks briefly; call off the main thread.
     pub fn shutdown(&self) {
         let Some(runtime) = self
@@ -893,6 +1005,13 @@ impl BoxPilot {
     pub async fn import_acl(&self, source: String) -> Result<u32> {
         let engine = self.shared.engine.clone();
         self.run(async move { Ok(engine.import_acl_ini(&source).await? as u32) })
+            .await
+    }
+
+    /// Asks for the latest release now. The answer is in [`BoxPilot::updates`].
+    pub async fn check_for_update(&self) -> Result<()> {
+        let shared = self.shared.clone();
+        self.run(async move { shared.check_for_update().await.map_err(EngineError::failed) })
             .await
     }
 
@@ -1010,6 +1129,66 @@ impl Shared {
         }
     }
 
+    fn lock_checking(&self) -> std::sync::MutexGuard<'_, bool> {
+        self.updates
+            .checking
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+    }
+
+    fn lock_download(&self) -> std::sync::MutexGuard<'_, updates::Download> {
+        self.updates
+            .download
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+    }
+
+    fn newer(&self) -> Option<updates::Release> {
+        self.host.state.read(|s| s.updates.newer().cloned())
+    }
+
+    fn downloading(&self, state: UpdateDownload) {
+        self.lock_download().state = state;
+        self.listener.on_changes(vec![Change::Updates]);
+    }
+
+    /// The daily check, a few seconds later so that it is in nobody's way, and
+    /// only while the app is on screen. A failure waits for the next occasion.
+    fn look_for_update(self: &Arc<Self>) {
+        let this = self.clone();
+        self.engine.runtime().spawn(async move {
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            let due = this.host.state.read(|s| s.updates.due(now_unix()));
+            if due
+                && this.visible.load(Ordering::Relaxed)
+                && let Err(error) = this.check_for_update().await
+            {
+                log::warn!("looking for an update: {error:#}");
+            }
+        });
+    }
+
+    async fn check_for_update(&self) -> anyhow::Result<()> {
+        if std::mem::replace(&mut *self.lock_checking(), true) {
+            return Ok(());
+        }
+        self.listener.on_changes(vec![Change::Updates]);
+        let result = match updates::latest(&self.engine, updates::REPOSITORY).await {
+            Ok(release) => self
+                .host
+                .state
+                .update(|s| {
+                    s.updates.last_check = now_unix();
+                    s.updates.latest = Some(release);
+                })
+                .map(drop),
+            Err(error) => Err(error),
+        };
+        *self.lock_checking() = false;
+        self.listener.on_changes(vec![Change::Updates]);
+        result
+    }
+
     /// Reads engine events until it closes, one batch at a time.
     async fn pump(self: Arc<Self>, mut events: UnboundedReceiver<Event>) {
         while let Some(first) = events.recv().await {
@@ -1090,6 +1269,8 @@ impl Shared {
                     drop(session);
                     self.activity.reset();
                     self.engine.runtime().spawn(self.clone().recheck_failures());
+                    // Where GitHub is blocked, this is the first chance.
+                    self.look_for_update();
                 }
                 self.apply_selection();
             }

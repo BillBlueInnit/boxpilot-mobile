@@ -25,7 +25,7 @@ data_usage delete devices dns download drag_handle edit error expand_more
 filter_list flag folder_open info label lan language license link lock
 more_vert numbers open_in_new palette qr_code_2 qr_code_scanner
 refresh regular_expression rule schedule search select_all
-settings_backup_restore share shield sort speed stacks stop swap_vert text_fields touch_app
+settings_backup_restore share shield sort speed stacks stop swap_vert system_update text_fields touch_app
 troubleshoot tune upload visibility_off vpn_key
 """.split()
 

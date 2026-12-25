@@ -23,6 +23,7 @@ mod scopes;
 mod settings;
 mod state;
 mod subscriptions;
+mod updates;
 
 pub use app::*;
 pub use error::*;

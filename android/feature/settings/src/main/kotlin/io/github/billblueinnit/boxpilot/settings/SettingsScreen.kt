@@ -42,7 +42,7 @@ import io.github.billblueinnit.boxpilot.ffi.TunStack
 import io.github.billblueinnit.boxpilot.vpn.PerApp
 
 /** What the settings list opens. */
-enum class SettingsDestination { PER_APP, NETWORK, TESTS, SOURCES, APPEARANCE, DATA, ABOUT }
+enum class SettingsDestination { PER_APP, NETWORK, TESTS, SOURCES, APPEARANCE, DATA, UPDATES, ABOUT }
 
 @Composable
 fun SettingsScreen(shown: SettingsDestination?, open: (SettingsDestination) -> Unit, modifier: Modifier = Modifier) {
@@ -51,6 +51,7 @@ fun SettingsScreen(shown: SettingsDestination?, open: (SettingsDestination) -> U
     val actions = rememberActions()
     val settings by engine.settings.collectAsStateWithLifecycle()
     val appearance by LocalAppearance.current.value.collectAsStateWithLifecycle()
+    val updates by engine.updates.collectAsStateWithLifecycle()
     var perApp by remember { mutableStateOf(PerApp.read(context)) }
     LifecycleResumeEffect(Unit) {
         perApp = PerApp.read(context)
@@ -170,6 +171,21 @@ fun SettingsScreen(shown: SettingsDestination?, open: (SettingsDestination) -> U
                                 .map { text(it) }.joinToString(" · "),
                             icon = R.drawable.ic_settings_backup_restore,
                             selected = shown == SettingsDestination.DATA,
+                        )
+                    }
+                    row {
+                        val newer = updates?.available
+                        LinkRow(
+                            text(R.string.upd_title),
+                            { open(SettingsDestination.UPDATES) },
+                            shape = it,
+                            supporting = if (newer != null) {
+                                text(R.string.upd_available, newer.version)
+                            } else {
+                                text(R.string.upd_current, updates?.current.orEmpty())
+                            },
+                            icon = R.drawable.ic_system_update,
+                            selected = shown == SettingsDestination.UPDATES,
                         )
                     }
                     row {

@@ -484,6 +484,24 @@ set_reset_rule_sets,Rule sets,规则集,規則集,Наборы правил
 set_reset_caches,Caches,缓存,快取,Кэш
 set_reset_title,Delete the selected data?,删除所选数据？,刪除所選資料？,Удалить выбранные данные?
 set_reset_done,Data deleted,数据已删除,資料已刪除,Данные удалены
+upd_title,Updates,软件更新,軟體更新,Обновления
+upd_available,Version {0} is available,有新版本 {0},有新版本 {0},Доступна версия {0}
+upd_latest,BoxPilot is up to date,已是最新版本,已是最新版本,Установлена последняя версия
+upd_current,Installed version {0},当前版本 {0},目前版本 {0},Установлена версия {0}
+upd_checked,Last check: {0},上次检查：{0},上次檢查：{0},Последняя проверка: {0}
+upd_check,Check for updates,检查更新,檢查更新,Проверить обновления
+upd_checking,Checking,正在检查,正在檢查,Проверка
+upd_failed,Could not check for updates.,无法检查更新。,無法檢查更新。,Не удалось проверить обновления.
+upd_get,Download and install,下载并安装,下載並安裝,Скачать и установить
+upd_install,Install,安装,安裝,Установить
+upd_progress,Downloading: {0} of {1},正在下载：{0} / {1},正在下載：{0} / {1},Загрузка: {0} из {1}
+upd_get_failed,The download failed.,下载失败。,下載失敗。,Не удалось скачать.
+upd_damaged,The file that arrived is not the published one and was deleted. Try again.,收到的文件与发布的不一致，已删除，请重试。,收到的檔案與發布的不一致，已刪除，請重試。,Полученный файл не совпадает с опубликованным и удалён. Повторите попытку.
+upd_changes,What is new,更新内容,更新內容,Что нового
+upd_page,View on GitHub,在 GitHub 上查看,在 GitHub 上檢視,Открыть на GitHub
+upd_auto,Check automatically,自动检查更新,自動檢查更新,Проверять автоматически
+upd_auto_desc,Asks GitHub once a day,每天向 GitHub 查询一次,每天向 GitHub 查詢一次,Раз в день обращается к GitHub
+upd_dismiss,Do not show this version again,不再提醒此版本,不再提醒此版本,Не напоминать об этой версии
 set_about,About,关于,關於,О приложении
 set_version,Version,版本,版本,Версия
 set_core_version,Core version,内核版本,核心版本,Версия ядра

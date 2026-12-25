@@ -62,6 +62,7 @@ struct RootView: View {
                 .tag(Destination.rules)
             TabPage { SettingsPage() }
                 .tabItem { Label(L10n.navSettings, systemImage: "gearshape") }
+                .badge(engine.updates?.announce == true ? 1 : 0)
                 .tag(Destination.settings)
         }
     }

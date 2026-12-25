@@ -1164,3 +1164,122 @@ fn traffic_adds_up_until_the_next_connection() {
     activity.reset();
     assert_eq!(activity.traffic(), Traffic::default());
 }
+
+/// Answers GET requests from a list of paths, and counts them.
+fn serve(files: Vec<(&'static str, Vec<u8>)>) -> (String, Arc<Mutex<Vec<String>>>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let log = asked.clone();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut request = [0; 2048];
+            let length = stream.read(&mut request).unwrap_or(0);
+            let request = String::from_utf8_lossy(&request[..length]).into_owned();
+            let path = request.split(' ').nth(1).unwrap_or_default().to_owned();
+            let found = files.iter().find(|(name, _)| *name == path);
+            let (status, body) = found.map_or(("404 Not Found", &[][..]), |(_, b)| ("200 OK", b));
+            log.lock().unwrap().push(path);
+            let head = format!(
+                "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(head.as_bytes());
+            let _ = stream.write_all(body);
+        }
+    });
+    (address, asked)
+}
+
+#[test]
+fn an_update_is_found_downloaded_and_checked() {
+    use sha2::Digest;
+    let f = setup();
+    let engine = f.app.engine_for_tests().clone();
+    let block = tokio::runtime::Runtime::new().unwrap();
+    let package = vec![7_u8; 300_000];
+    let sum = format!("{:x}", sha2::Sha256::digest(&package));
+    let list = format!("{sum}  BoxPilot-999.1.0-android-x86_64.apk\n");
+    let (server, asked) = serve(vec![
+        (
+            "/releases/latest/download/SHA256SUMS.txt",
+            list.into_bytes(),
+        ),
+        (
+            "/raw/v999.1.0/docs/releases/v999.1.0.md",
+            b"## New\n\n- Something".to_vec(),
+        ),
+        (
+            "/releases/download/v999.1.0/BoxPilot-999.1.0-android-x86_64.apk",
+            package.clone(),
+        ),
+    ]);
+    let mut release = block
+        .block_on(crate::updates::latest(&engine, &server))
+        .unwrap();
+    assert_eq!(release.version, "999.1.0");
+    assert_eq!(
+        crate::updates::describe(&release, "en").changes,
+        ["Something"]
+    );
+
+    let folder = f.root.path().join("updates");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("BoxPilot-1.0.0-android-x86_64.apk"), b"old").unwrap();
+    let mut seen = Vec::new();
+    let path = block
+        .block_on(crate::updates::download(
+            &engine,
+            &server,
+            &release,
+            &folder,
+            |received, total| seen.push((received, total)),
+        ))
+        .unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), package);
+    assert_eq!(seen[0], (0, 300_000));
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+
+    // A file that is there and right is not downloaded again.
+    let before = asked.lock().unwrap().len();
+    let again = crate::updates::download(&engine, &server, &release, &folder, |_, _| {});
+    assert_eq!(block.block_on(again).unwrap(), path);
+    assert_eq!(asked.lock().unwrap().len(), before);
+
+    // One that is not what the list promised is never handed out.
+    release.file.as_mut().unwrap().sha256 = "0".repeat(64);
+    let wrong = crate::updates::download(&engine, &server, &release, &folder, |_, _| {});
+    let error = block.block_on(wrong).unwrap_err();
+    assert!(error.is::<crate::updates::Damaged>(), "{error:#}");
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+}
+
+#[test]
+fn an_update_is_pointed_out_until_waved_away() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(
+        root.path().join("mobile.json"),
+        r###"{"updates":{"last_check":5,"latest":{"version":"999.0.0","notes":"- One\n- Two"}}}"###,
+    )
+    .unwrap();
+    let (app, _, listener) = open_at(root.path());
+    let info = app.updates("en".into());
+    assert!(info.automatic && info.announce);
+    let update = info.available.unwrap();
+    assert_eq!(update.changes, ["One", "Two"]);
+    assert!(update.page.ends_with("/releases/tag/v999.0.0"));
+    assert!(!update.downloadable);
+
+    app.skip_update().unwrap();
+    app.set_automatic_updates(false).unwrap();
+    assert!(listener.changes.lock().unwrap().contains(&Change::Updates));
+    app.shutdown();
+    let (app, ..) = open_at(root.path());
+    let info = app.updates("en".into());
+    assert!(!info.automatic && !info.announce);
+    // It can still be installed from the settings.
+    assert!(info.available.is_some());
+    app.shutdown();
+}

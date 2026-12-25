@@ -23,6 +23,8 @@ pub enum Change {
     Metrics,
     Routing,
     Logs,
+    /// A newer version of the app, or its download.
+    Updates,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

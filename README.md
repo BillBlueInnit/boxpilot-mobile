@@ -23,6 +23,8 @@ Download BoxPilot from [Releases](https://github.com/BillBlueInnit/boxpilot-mobi
 
 Then tap **Add**, paste the subscription link from your provider, and tap **Connect**.
 
+BoxPilot tells you about new versions. On Android, **Settings → Updates** downloads and installs them.
+
 > **Updating from 1.x on Android:** disconnect first. Android otherwise keeps a network restriction
 > from the old version, and BoxPilot stays offline until the phone restarts.
 
@@ -46,9 +48,9 @@ TUIC, AnyTLS, WireGuard, SOCKS, HTTP and SSH.
 ## Privacy
 
 BoxPilot has no accounts, analytics or servers of its own. It talks to your subscriptions, your
-nodes, the rule set addresses in its settings and the test address. Logs leave out subscription
-links and credentials. Backups and shared links contain credentials, and the app says so before it
-creates them.
+nodes, the rule set addresses in its settings and the test address, and once a day it asks GitHub for
+a new version, which you can turn off. Logs leave out subscription links and credentials. Backups and
+shared links contain credentials, and the app says so before it creates them.
 
 ## How it fits together
 

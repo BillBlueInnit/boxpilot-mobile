@@ -61,6 +61,7 @@ class PagesTest : AppTest() {
             R.string.set_tests,
             R.string.set_sources_page,
             R.string.set_appearance,
+            R.string.upd_title,
         )
         // These two lead on to a page of their own.
         for ((page, next) in listOf(R.string.set_data to R.string.set_config, R.string.set_about to R.string.set_licenses)) {

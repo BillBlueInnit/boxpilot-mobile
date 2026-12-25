@@ -126,6 +126,49 @@ pub struct Traffic {
     pub down_total: u64,
 }
 
+// ------------------------------------------------------------------- updates
+
+/// A newer release of the app.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct AppUpdate {
+    pub version: String,
+    /// What is new in the user's language, one entry each. May be empty.
+    pub changes: Vec<String>,
+    /// The release's page.
+    pub page: String,
+    /// Whether [`BoxPilot::download_update`] has a file for this phone.
+    pub downloadable: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, uniffi::Enum)]
+pub enum UpdateDownload {
+    #[default]
+    Idle,
+    /// `total` is 0 while unknown.
+    Running { received: u64, total: u64 },
+    /// Complete, and its checksum is right.
+    Ready { path: String },
+    Failed {
+        /// Everything arrived, but it is not the file that was published.
+        damaged: bool,
+        detail: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct UpdateInfo {
+    pub current: String,
+    /// Looks once a day while the app is open.
+    pub automatic: bool,
+    pub checking: bool,
+    /// Unix seconds; `None` before the first check that got an answer.
+    pub last_check: Option<i64>,
+    pub available: Option<AppUpdate>,
+    /// Whether to point it out: the user has not waved this version away.
+    pub announce: bool,
+    pub download: UpdateDownload,
+}
+
 // --------------------------------------------------------------------- nodes
 
 /// Which rules and groups may use a node.

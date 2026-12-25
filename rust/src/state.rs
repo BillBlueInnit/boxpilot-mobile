@@ -71,6 +71,7 @@ pub struct MobileState {
     pub selection: BTreeMap<String, String>,
     /// The user's last intent, so a restarted service can resume.
     pub wants_connection: bool,
+    pub updates: crate::updates::Memory,
 }
 
 pub struct StateFile {
