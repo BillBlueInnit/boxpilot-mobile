@@ -88,7 +88,6 @@ class BoxVpnService : VpnService(), BoxPlatform, CommandServerHandler {
                     .collect { VpnNotification.update(this@BoxVpnService, it) }
             }
         }
-        BoxTileService.refresh(this)
     }
 
     /** Takes everything down. Safe to call twice; the caller holds the host's lock. */
@@ -108,7 +107,6 @@ class BoxVpnService : VpnService(), BoxPlatform, CommandServerHandler {
         host?.network?.stop()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
-        BoxTileService.refresh(this)
     }
 
     override fun onRevoke() {

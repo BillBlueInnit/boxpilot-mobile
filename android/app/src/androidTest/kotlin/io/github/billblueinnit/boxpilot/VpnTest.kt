@@ -9,6 +9,7 @@ import io.github.billblueinnit.boxpilot.design.R
 import io.github.billblueinnit.boxpilot.ffi.ConnectionStatus
 import io.github.billblueinnit.boxpilot.ffi.Overview
 import io.github.billblueinnit.boxpilot.ffi.ProxyMode
+import io.github.billblueinnit.boxpilot.vpn.BoxTileService
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -19,11 +20,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class VpnTest : AppTest() {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     @Before
     fun allowVpn() {
         // These dialogs belong to the system; this is their answer.
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         device.executeShellCommand("appops set ${context.packageName} ACTIVATE_VPN allow")
         device.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
     }
@@ -81,5 +82,32 @@ class VpnTest : AppTest() {
         runBlocking { engine.call { connect() } }
         await { it.status is ConnectionStatus.Connected }
         awaitTunnel(present = true)
+    }
+
+    /** What the system shows of the tile: 0 unavailable, 1 off, 2 on. */
+    private fun tileState() = Regex("CustomTile:.*BoxTileService.*?,state=(\\d)")
+        .find(device.executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService"))
+        ?.groupValues?.get(1)?.toInt()
+
+    /** The system keeps what the tile said last, so a missed change stays wrong. */
+    @Test
+    fun theTileFollowsTheVpn() {
+        val tile = "${context.packageName}/${BoxTileService::class.java.name}"
+        addNode()
+        device.executeShellCommand("cmd statusbar add-tile $tile")
+        try {
+            repeat(3) {
+                runBlocking { engine.call { connect() } }
+                await { it.status is ConnectionStatus.Connected }
+                compose.waitUntil(TIMEOUT) { tileState() == 2 }
+                runBlocking { engine.call { disconnect() } }
+                await { it.status is ConnectionStatus.Disconnected }
+                compose.waitUntil(TIMEOUT) { tileState() == 1 }
+            }
+            device.executeShellCommand("cmd statusbar click-tile $tile")
+            await { it.status is ConnectionStatus.Connected }
+        } finally {
+            device.executeShellCommand("cmd statusbar remove-tile $tile")
+        }
     }
 }

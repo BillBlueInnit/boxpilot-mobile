@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import io.github.billblueinnit.boxpilot.design.R
@@ -23,10 +24,14 @@ internal object VpnNotification {
     private const val ID = 1
 
     /** What it says. Compared before updating, so equal content costs nothing. */
-    data class Content(val connected: Boolean, val node: String?, val mode: ProxyMode) {
+    data class Content(@param:StringRes val title: Int, val node: String?, val mode: ProxyMode) {
         companion object {
             fun of(overview: Overview) = Content(
-                connected = overview.status is ConnectionStatus.Connected,
+                title = when (overview.status) {
+                    is ConnectionStatus.Connected -> R.string.status_connected
+                    ConnectionStatus.Disconnecting -> R.string.status_disconnecting
+                    else -> R.string.status_connecting
+                },
                 node = overview.exit.name,
                 mode = overview.mode,
             )
@@ -43,7 +48,7 @@ internal object VpnNotification {
                 NotificationManager.IMPORTANCE_LOW,
             ).apply { setShowBadge(false) },
         )
-        val content = overview?.let(Content::of) ?: Content(false, null, ProxyMode.RULE)
+        val content = overview?.let(Content::of) ?: Content(R.string.status_connecting, null, ProxyMode.RULE)
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
         } else {
@@ -80,9 +85,7 @@ internal object VpnNotification {
         )
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(io.github.billblueinnit.boxpilot.vpn.R.drawable.ic_stat_boxpilot)
-            .setContentTitle(
-                context.getString(if (content.connected) R.string.status_connected else R.string.status_connecting),
-            )
+            .setContentTitle(context.getString(content.title))
             .setContentText(listOfNotNull(content.node, mode).joinToString(" · "))
             .setContentIntent(open)
             .setOngoing(true)
